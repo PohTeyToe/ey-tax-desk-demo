@@ -21,16 +21,18 @@ def main():
     desk = json.loads((ROOT / "pipeline/desk.json").read_text(encoding="utf-8"))
     bad = []
 
-    def pin(quote):
+    order = [p["id"] for p in corpus["passages"]]
+
+    def pin(quote, after=None):
         nq = norm(quote)
-        for p in corpus["passages"]:
+        for p in corpus["passages"][order.index(after) if after else 0:]:
             nt = norm(p["text"])
             at = nt.find(nq)
             if at < 0:
                 continue
             sents, pos = [], 0
             for i, s in enumerate(p["sentences"]):
-                ns = norm(s["text"])
+                ns = norm(s)
                 start = nt.find(ns, pos)
                 end = start + len(ns)
                 pos = max(pos, end)
@@ -41,15 +43,27 @@ def main():
         return None
 
     for item in desk["items"]:
-        item["feature"] = [pin(q) for q in item["feature"]]
+        # The start date is a stock sentence that repeats on several pages, so pin the first one after its own proposal.
+        first = pin(item["feature"][0])
+        item["feature"] = [first] + [pin(q, first and first["passage"]) for q in item["feature"][1:]]
         item["chapter"] = [pin(q) for q in item["chapter"]]
+        if "today" in item:
+            item["today"] = pin(item["today"])
+        if "proposals" in item:
+            item["proposals"] = [{"term": p["term"], **(pin(p["quote"]) or {})} for p in item["proposals"]]
     if bad:
         print("NOT FOUND in the guide text:")
         for b in bad:
             print("  -", b)
         sys.exit(1)
+    check = json.loads((ROOT / "pipeline/check.json").read_text(encoding="utf-8"))
+    for q in check["questions"]:
+        for r in q["right"]:
+            if not any(p["page"] == r["page"] and any(r["has"] in s for s in p["sentences"]) for p in corpus["passages"]):
+                sys.exit(f"Error check expects words page {r['page']} does not have: {r['has']}")
+    (ROOT / "public/data/check.json").write_text(json.dumps(check, ensure_ascii=False, indent=1), encoding="utf-8")
     (ROOT / "public/data/desk.json").write_text(json.dumps(desk, ensure_ascii=False, indent=1), encoding="utf-8")
-    n = sum(len(i["feature"]) + len(i["chapter"]) for i in desk["items"])
+    n = sum(len(i["feature"]) + len(i["chapter"]) + len(i.get("proposals", [])) + ("today" in i) for i in desk["items"])
     print(f"{n} quotes pinned to the guide, {len(desk['questions'])} questions")
 
 

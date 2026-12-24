@@ -3,8 +3,8 @@
 
 Usage: python pipeline/extract.py <path-to-guide.pdf>
 
-Writes public/data/corpus.json (passages with sentence boxes, word for word
-from the PDF) and public/pages/p###.webp (page images, unaltered).
+Writes public/data/corpus.json: the text of the pages listed below, word for
+word, split into passages and sentences. No page images. Footnotes are left out.
 The PDF itself is not in this repo: download it from EY's site (see README).
 """
 import json
@@ -21,7 +21,8 @@ GUIDE_URL = ("https://www.ey.com/content/dam/ey-unified-site/ey-com/en-ca/insigh
 # The Budget 2026 feature (pp. 8-12) and the chapter pages that state a rule it changes.
 PAGES = [8, 9, 10, 11, 12, 33, 34, 35, 43, 56, 58, 72, 73, 101, 113, 118, 119, 126, 133, 181, 192,
          202, 203, 207]
-SCALE = 1.75
+# Chapters 1 to 17. Pages 210 to 228 are appendices, tables and back matter.
+CHAPTERS = (13, 209)
 ABBREV = {"e.g.", "i.e.", "No.", "Nos.", "St.", "vs.", "Mr.", "Ms.", "Dr.", "U.S."}
 END = re.compile(r"[.?!][\"”’)]*\d*$")
 
@@ -124,41 +125,51 @@ def passages_for(page, pno):
     return out
 
 
-def main(pdf_path):
-    doc = fitz.open(pdf_path)
-    assert doc.metadata.get("title", "").startswith("Managing your personal taxes 2026-27"), doc.metadata
-    (ROOT / "public/pages").mkdir(parents=True, exist_ok=True)
-    corpus, pages = [], {}
+def read_pages(doc):
+    """Every passage on PAGES with its box and sentence boxes, headings folded into `section`."""
+    corpus = []
     for pno in PAGES:
         page = doc[pno - 1]
         chap = chapter_label(page)
-        section = ""
+        section, n = "", 0
         for p in passages_for(page, pno):
             if p["kind"] in ("heading", "subhead") and len(p["text"]) < 90:
                 section = p["text"]
                 continue
             if p["kind"] == "heading":
                 p["kind"] = "body"
-            p["chapter"], p["section"] = chap, section
-            del p["col"]
-            p["id"] = f"p{pno}-{len([c for c in corpus if c['page'] == pno]) + 1}"
+            n += 1
+            p["chapter"], p["section"], p["id"] = chap, section, f"p{pno}-{n}"
             corpus.append(p)
-        pix = page.get_pixmap(matrix=fitz.Matrix(SCALE, SCALE))
-        img = ROOT / f"public/pages/p{pno:03d}.webp"
-        from PIL import Image
-        Image.frombytes("RGB", (pix.width, pix.height), pix.samples).save(img, "WEBP", quality=72)
-        pages[pno] = {"w": page.rect.width, "h": page.rect.height, "chapter": chap}
-    # Do the chapters (pp. 13 onward) ever point to the Budget 2026 feature?
-    back = re.compile(r"2026 federal budget|federal budget 2026|budget 2026|2026 budget|feature chapter|"
-                      r"Tax Alert 2026 Issue No\. 48", re.I)
-    backlinks = [i + 1 for i in range(12, doc.page_count) if back.search(clean(doc[i].get_text()))]
-    data = {"source": {"title": doc.metadata["title"], "publisher": "EY Canada", "url": GUIDE_URL,
-                       "pages_total": doc.page_count, "up_to_date": "November 5, 2026",
-                       "feature_pages": [8, 12], "chapter_pages_mentioning_budget_2026": backlinks},
-            "scale": SCALE, "pages": pages, "passages": corpus}
+    return corpus
+
+
+def open_guide(pdf_path):
+    doc = fitz.open(pdf_path)
+    assert doc.metadata.get("title", "").startswith("Managing your personal taxes 2026-27"), doc.metadata
+    return doc
+
+
+def main(pdf_path):
+    doc = open_guide(pdf_path)
+    passages = [{**{k: p[k] for k in ("id", "page", "kind", "chapter", "section", "text")},
+                 "sentences": [s["text"] for s in p["sentences"]]}
+                for p in read_pages(doc) if p["kind"] != "footnote"]
+
+    def chapter_pages(pattern):
+        rx = re.compile(pattern, re.I)
+        return [n for n in range(CHAPTERS[0], CHAPTERS[1] + 1) if rx.search(clean(doc[n - 1].get_text()))]
+    data = {"source": {
+        "title": doc.metadata["title"], "publisher": "EY Canada", "url": GUIDE_URL,
+        "pages_total": doc.page_count, "up_to_date": "November 5, 2026", "chapter_pages": CHAPTERS,
+        # Chapter pages that cite a Budget 2026 measure, and those that only link to EY's budget web page.
+        "chapter_pages_citing_budget_2026": chapter_pages(
+            r"2026 federal budget|federal budget 2026|budget 2026|2026 budget|feature chapter|Tax Alert 2026 Issue No\. 48"),
+        "chapter_pages_linking_to_budget_news": chapter_pages(r"2026 government budget information")},
+        "pages": PAGES, "passages": passages}
     (ROOT / "public/data").mkdir(parents=True, exist_ok=True)
     (ROOT / "public/data/corpus.json").write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
-    print(f"{len(corpus)} passages from {len(PAGES)} of {doc.page_count} pages")
+    print(f"{len(passages)} passages from {len(PAGES)} of {doc.page_count} pages")
 
 
 if __name__ == "__main__":

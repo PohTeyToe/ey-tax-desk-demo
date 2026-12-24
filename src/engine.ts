@@ -1,61 +1,88 @@
 // The desk's logic. Runs in the browser, no model and no server.
 // 1. search: BM25 over the guide passages this desk reads.
-// 2. budget check: does a Budget 2026 item on pages 8-12 use this passage's words?
-// 3. cite or decline: cite the best sentence only when enough of the question's
-//    weight is found in the passage; otherwise decline and show the closest one.
+// 2. cite or decline: cite one sentence only when enough of the question's weight
+//    is in the passage; otherwise decline and show the closest one.
+// 3. budget check: does a Budget 2026 item on pages 8-12 use the cited passage's words?
+// The tour, the visitor's own question and the error check all go through decide().
 
-export type Sentence = { text: string; rects: number[][] };
 export type Passage = {
-  id: string; page: number; kind: string; text: string; chapter: string; section: string;
-  box: number[]; sentences: Sentence[];
+  id: string; page: number; kind: string; text: string; chapter: string; section: string; sentences: string[];
 };
 export type Corpus = {
   source: { title: string; publisher: string; url: string; pages_total: number; up_to_date: string;
-    chapter_pages_mentioning_budget_2026: number[] };
-  scale: number; pages: Record<string, { w: number; h: number; chapter: string }>; passages: Passage[];
+    chapter_pages: [number, number]; chapter_pages_citing_budget_2026: number[]; chapter_pages_linking_to_budget_news: number[] };
+  pages: number[]; passages: Passage[];
 };
 export type Pin = { passage: string; page: number; sentences: number[]; quote: string };
 export type Item = {
   id: string; title: string; icon: string; from: number | null; fromLabel: string;
-  pointsTo: string | null; covered?: boolean; feature: Pin[]; chapter: Pin[]; terms: string[];
+  pointsTo: string | null; covered?: boolean; feature: Pin[]; chapter: Pin[]; today?: Pin; terms: string[];
+  proposals?: (Pin & { term: string })[];
 };
 export type Question = {
-  id: string; chip: string; item: string | null; q: string; chapterQuote?: number;
+  id: string; chip: string; item: string | null; q: string;
   answer: { before: string; after: string } | null;
 };
 export type Desk = { items: Item[]; questions: Question[] };
+
+export const BAR = 0.4;
 
 const STOP = new Set(("a an and are as at be but by can do does for from has have how i if in is it its " +
   "my of on or so that the their them then there this to was what when where which who will with you your " +
   "i'll i'm me we our not no any about also would could should may much many get got").split(" "));
 
+// Words that mean the same thing in tax questions, one irregular form and one US spelling.
+const SAME: Record<string, string> = { cost: "expense", owing: "owe", payable: "owe", paid: "pay", installment: "instalment" };
+
+/** Words to search on. "Have to", "must" and "required to" all become the word "must". */
 export function tokens(s: string): string[] {
-  return s.toLowerCase().replace(/[’']/g, "'").replace(/'s\b/g, "")
-    .split(/[^a-z0-9$'.,-]+/).map((t) => t.replace(/^[^a-z0-9$]+|[^a-z0-9]+$/g, ""))
+  return s.toLowerCase().normalize("NFC").replace(/’/g, "'").replace(/'s\b/g, "")
+    .replace(/\b(have|has|had|need|needs|required|obliged) to\b/g, " must ")
+    .split(/[^\p{L}\p{N}$'.,-]+/u).map((t) => t.replace(/^[^\p{L}\p{N}$]+|[^\p{L}\p{N}]+$/gu, ""))
     .filter((t) => t && !STOP.has(t)).map(stem);
 }
 
+/** Added to a "how much" question and to every sentence that states an amount, so the two find each other. */
+const HOW_MUCH = "$?";
+const AMOUNT = /[$%]/;
+const sentenceTokens = (s: string) => (AMOUNT.test(s) ? [...tokens(s), HOW_MUCH] : tokens(s));
+
+const isAmount = (t: string) => /^[\d.]+$/.test(t);
+
 function stem(t: string): string {
   if (/^\$?[\d,.]+$/.test(t)) return t.replace(/[$,]/g, "");
-  if (t.length > 4 && t.endsWith("ies")) return t.slice(0, -3) + "y";
-  if (t.length > 4 && t.endsWith("es") && /(ss|sh|ch|x)es$/.test(t)) return t.slice(0, -2);
-  if (t.length > 3 && t.endsWith("s") && !t.endsWith("ss")) return t.slice(0, -1);
-  return t;
+  if (t.length > 4 && t.endsWith("ies")) t = t.slice(0, -3) + "y";
+  else if (t.length > 4 && /(ss|sh|ch|x)es$/.test(t)) t = t.slice(0, -2);
+  else if (t.length > 3 && t.endsWith("s") && !t.endsWith("ss")) t = t.slice(0, -1);
+  if (SAME[t]) t = SAME[t];
+  // deduct, deducted, deductible and deduction meet; so do move, moved and moving.
+  const cut = t.replace(/(ible|able|ion|ing|ed)$/, "");
+  if (cut.length >= 3 && /[aeiouy]/.test(cut)) t = cut;
+  return t.length > 3 && t.endsWith("e") ? t.slice(0, -1) : t;
 }
 
-export type Index = {
-  corpus: Corpus; docs: { p: Passage; tf: Map<string, number>; len: number }[];
-  df: Map<string, number>; avg: number; byId: Map<string, Passage>;
-};
+/** "For more information on instalments, see Chapter 17" sends the reader elsewhere. It answers nothing. */
+export const isPointer = (s: string) =>
+  /\b(find|found) (more|further) information\b/i.test(s) ||
+  (/^(for|see|refer)\b/i.test(s) && /\b(see|refer to|contact|consult with)\b/i.test(s) && !/[$%]/.test(s));
+/** A clause worth quoting: not a pointer, not a list label such as "Tax returns", not a bare "including:". */
+const citable = (s: string) => !isPointer(s) && s.split(" ").length >= 6 && (!s.endsWith(":") || AMOUNT.test(s));
+
+type Doc = { p: Passage; tf: Map<string, number>; own: Set<string>; len: number };
+export type Index = { corpus: Corpus; docs: Doc[]; df: Map<string, number>; avg: number; byId: Map<string, Passage> };
 
 export function buildIndex(corpus: Corpus): Index {
-  // Footnotes span the whole page width and mostly hold citations, so search skips them.
-  const docs = corpus.passages.filter((p) => p.kind !== "footnote").map((p) => {
+  const docs: Doc[] = [];
+  for (const p of corpus.passages) {
+    const said = p.sentences.filter(citable);
+    if (!said.length) continue;
+    const words = said.flatMap(sentenceTokens);
     const tf = new Map<string, number>();
-    const ts = tokens(p.section + " " + p.text);
-    for (const t of ts) tf.set(t, (tf.get(t) ?? 0) + 1);
-    return { p, tf, len: ts.length };
-  });
+    for (const t of words) tf.set(t, (tf.get(t) ?? 0) + 1);
+    // A section title helps ranking at half weight. It never counts toward the match.
+    for (const t of new Set(tokens(p.section))) tf.set(t, (tf.get(t) ?? 0) + 0.5);
+    docs.push({ p, tf, own: new Set(words), len: words.length });
+  }
   const df = new Map<string, number>();
   for (const d of docs) for (const t of d.tf.keys()) df.set(t, (df.get(t) ?? 0) + 1);
   const avg = docs.reduce((s, d) => s + d.len, 0) / docs.length;
@@ -67,36 +94,53 @@ export function idf(ix: Index, t: string): number {
   return Math.log(1 + (n - df + 0.5) / (df + 0.5));
 }
 
-export type Hit = { p: Passage; score: number; strength: number; matched: string[] };
+/** Question words and their weight. What is asked counts in full, the background sentence before it counts half.
+ *  A word none of these pages use counts double: it is usually the very thing being asked about ("gym").
+ *  The visitor's own amounts ("about $5,000") help ranking but are not something the guide has to contain. */
+function weights(ix: Index, query: string): { t: string; w: number; counts: boolean }[] {
+  const parts = query.match(/[^.?!]+(?:[.?!](?=\S)[^.?!]+)*[.?!]*/g) ?? [];
+  const asks = parts.some((s) => s.includes("?"));
+  const share = new Map<string, number>();
+  for (const s of parts) for (const t of tokens(s)) share.set(t, Math.max(share.get(t) ?? 0, asks && !s.includes("?") ? 0.5 : 1));
+  if (/\bhow much\b/i.test(query)) share.set(HOW_MUCH, 1);
+  return [...share].map(([t, k]) => ({ t, w: k * idf(ix, t) * (ix.df.has(t) ? 1 : 2), counts: !isAmount(t) && t !== HOW_MUCH }));
+}
 
-/** BM25 ranking. strength = share of the question's idf weight found in the passage (0-1). */
+/** Québec has its own rules: a passage written only for its residents needs a question that says so. */
+const QUEBEC = /qu[eé]bec/i;
+const quebecOnly = (s: string) => /^(if you're a resident of|for|in) qu[eé]bec\b/i.test(s.replace(/’/g, "'"));
+
+export type Hit = { p: Passage; score: number; strength: number };
+
+/** BM25 ranking, scaled so a passage that covers more of the question beats one that repeats a single word.
+ *  strength = share of the question's weight found in the passage's own words (0-1). */
 export function search(ix: Index, query: string, k = 3): Hit[] {
-  const q = [...new Set(tokens(query))];
-  const total = q.reduce((s, t) => s + idf(ix, t), 0) || 1;
+  const q = weights(ix, query);
+  const total = q.reduce((s, x) => s + (x.counts ? x.w : 0), 0);
   const k1 = 1.2, b = 0.75;
-  const hits = ix.docs.map((d) => {
+  const hits = ix.docs.filter((d) => QUEBEC.test(query) || !quebecOnly(d.p.text)).map((d) => {
     let score = 0, got = 0;
-    const matched: string[] = [];
-    for (const t of q) {
+    for (const { t, w, counts } of q) {
       const f = d.tf.get(t);
       if (!f) continue;
-      const w = idf(ix, t);
       score += w * (f * (k1 + 1)) / (f + k1 * (1 - b + b * d.len / ix.avg));
-      got += w;
-      matched.push(t);
+      if (counts && d.own.has(t)) got += w;
     }
-    return { p: d.p, score, strength: got / total, matched };
+    const strength = total ? got / total : 0;
+    return { p: d.p, score: score * (1 + strength) / 2, strength };
   });
-  return hits.filter((h) => h.score > 0 && h.p.kind !== "heading")
+  return hits.filter((h) => h.score > 0)
     .sort((a, b) => b.score - a.score || a.p.id.localeCompare(b.p.id)).slice(0, k);
 }
 
-/** Index of the sentence in a passage that shares the most question weight. */
+/** Index of the citable sentence in a passage that shares the most question weight. */
 export function bestSentence(ix: Index, p: Passage, query: string): number {
-  const q = new Set(tokens(query));
+  const q = weights(ix, query);
   let best = 0, bestW = -1;
   p.sentences.forEach((s, i) => {
-    const w = [...new Set(tokens(s.text))].filter((t) => q.has(t)).reduce((a, t) => a + idf(ix, t), 0);
+    if (!citable(s)) return;
+    const has = new Set(sentenceTokens(s));
+    const w = q.reduce((a, x) => a + (has.has(x.t) ? x.w : 0), 0);
     if (w > bestW) { best = i; bestW = w; }
   });
   return best;
@@ -104,41 +148,99 @@ export function bestSentence(ix: Index, p: Passage, query: string): number {
 
 export const isFeature = (p: Passage) => p.page >= 8 && p.page <= 12;
 
+const uses = (text: string, term: string) =>
+  new RegExp(`[^a-z0-9]${term.replace(/[$.]/g, "\\$&")}[^a-z0-9]`).test(` ${text.toLowerCase().replace(/’/g, "'")} `);
+
+export type Match = { item: Item; term: string };
+
 /** Budget 2026 items whose words appear in this passage (or its section title). */
-export function budgetCheck(desk: Desk, p: Passage): { item: Item; term: string }[] {
-  const text = " " + (p.section + " " + p.text).toLowerCase().replace(/[’]/g, "'") + " ";
-  const out: { item: Item; term: string }[] = [];
-  for (const item of desk.items) {
-    const term = item.terms.find((t) => new RegExp(`[^a-z0-9]${t.replace(/[$.]/g, "\\$&")}[^a-z0-9]`).test(text));
-    if (term) out.push({ item, term });
+export function budgetCheck(desk: Desk, p: Passage): Match[] {
+  return desk.items.flatMap((item) => {
+    const term = item.terms.find((t) => uses(`${p.section} ${p.text}`, t));
+    return term ? [{ item, term }] : [];
+  });
+}
+
+/** The budget's own proposal sentence for an item. Never the sentence that restates today's rule. */
+export function proposalFor(item: Item, text: string): Pin {
+  return item.proposals?.find((p) => uses(text, p.term)) ?? item.feature[0];
+}
+
+/** The passages the desk considers, best first. Chapters state the rule in force, so a chapter passage
+ *  that matches about as well as a budget page goes first, unless the question asks about the budget. */
+export function shortlist(ix: Index, query: string, bar: number, k = 3): Hit[] {
+  const hits = search(ix, query, 8);
+  const top = hits[0];
+  if (top && isFeature(top.p) && !/budget|propos/i.test(query)) {
+    const ch = hits.find((h) => !isFeature(h.p) && h.strength >= Math.max(bar, 0.75 * top.strength));
+    if (ch) return [ch, ...hits.filter((h) => h !== ch)].slice(0, k);
   }
-  return out;
+  return hits.slice(0, k);
 }
 
 export type Verdict =
-  | { kind: "cite"; hit: Hit; sentence: number; budget: { item: Item; term: string }[] }
-  | { kind: "decline"; closest: Hit | null };
+  | { kind: "cite"; hit: Hit; sentence: number; budget: Match[] }
+  | { kind: "decline"; closest: Hit | null; broad?: boolean };
 
-/** Cite the top passage only when its strength clears the bar. */
-export function decide(ix: Index, desk: Desk, query: string, bar: number, chosen?: Passage): Verdict {
-  const hits = search(ix, query, 8);
-  const hit = chosen ? hits.find((h) => h.p.id === chosen.id) ?? null : hits[0] ?? null;
+/** One word ("tax", "When do I file?") matches dozens of passages equally well, so there is nothing to pick on. */
+const tooBroad = (query: string) => new Set(tokens(query).filter((t) => t !== "must" && !isAmount(t))).size < 2;
+
+/** Cite the first passage on the shortlist, or the one the visitor tapped, only when it clears the bar. */
+export function decide(ix: Index, desk: Desk, query: string, bar: number, chosen?: string | null): Verdict {
+  const list = shortlist(ix, query, bar);
+  const hit = (chosen && list.find((h) => h.p.id === chosen)) || list[0] || null;
+  if (hit && tooBroad(query)) return { kind: "decline", closest: hit, broad: true };
   if (!hit || hit.strength < bar) return { kind: "decline", closest: hit };
-  return { kind: "cite", hit, sentence: bestSentence(ix, hit.p, query), budget: budgetCheck(desk, hit.p) };
+  const sentence = bestSentence(ix, hit.p, query);
+  // When a passage touches several budget items, lead with the one the question or cited sentence names.
+  const near = (m: Match) => (m.item.terms.some((t) => uses(query, t)) ? 0 : m.item.terms.some((t) => uses(hit.p.sentences[sentence], t)) ? 1 : 2);
+  return { kind: "cite", hit, sentence, budget: budgetCheck(desk, hit.p).sort((a, b) => near(a) - near(b)) };
 }
 
-/** What a "paste the top k passages" step would hand a model for this question. */
+/** What a "paste the top k passages" step would hand a model for this question, counted by page. */
 export function pasted(ix: Index, desk: Desk, q: Question, k: number) {
   const top = search(ix, q.q, k);
   const item = desk.items.find((i) => i.id === q.item);
-  const ids = new Set(top.map((h) => h.p.id));
-  const chapterIn = !!item && item.chapter.some((c) => ids.has(c.passage));
-  const budgetIn = !!item && item.feature.some((c) => ids.has(c.passage));
-  return { top, chapterIn, budgetIn };
+  const budgetPage = item?.feature[0].page ?? null;
+  const chapterPages = new Set(item?.chapter.map((c) => c.page));
+  const pages = new Map<number, number>();
+  for (const h of top) pages.set(h.p.page, (pages.get(h.p.page) ?? 0) + 1);
+  return {
+    top, pages: [...pages].map(([page, n]) => ({ page, n, is: page === budgetPage ? "budget" : chapterPages.has(page) ? "chapter" : "" })),
+    chapterHit: top.find((h) => chapterPages.has(h.p.page)) ?? null,
+    budgetHit: top.find((h) => h.p.page === budgetPage) ?? null,
+  };
 }
 
 /** Which rule holds for a tax year: the chapter's, or the budget proposal's. */
 export function ruleFor(item: Item, year: number): "chapter" | "budget" | "unknown" {
   if (item.from === null) return "unknown";
   return year >= item.from ? "budget" : "chapter";
+}
+
+// ---------- the error check ----------
+export type Check = {
+  rule: { scale: string; stop: string; iterate: string };
+  questions: { q: string; right: { page: number; has: string }[] }[];
+};
+export type Outcome = "right" | "declined" | "wrong";
+export type Call = "scale" | "iterate" | "stop";
+
+/** Right: the cited sentence is on an expected page and holds the expected words, or a question these pages
+ *  do not answer was declined. Declined: an answerable question was declined. Wrong: anything else. */
+export function runCheck(ix: Index, desk: Desk, check: Check, bar = BAR) {
+  const rows = check.questions.map(({ q, right }) => {
+    const v = decide(ix, desk, q, bar);
+    const page = v.kind === "cite" ? v.hit.p.page : null;
+    const text = v.kind === "cite" ? v.hit.p.sentences[v.sentence] : "";
+    const outcome: Outcome = v.kind === "decline" ? (right.length ? "declined" : "right")
+      : right.some((r) => r.page === page && text.includes(r.has)) ? "right" : "wrong";
+    return { q, right, page, text, outcome };
+  });
+  const n = (o: Outcome, answerable?: boolean) =>
+    rows.filter((r) => r.outcome === o && (answerable === undefined || (r.right.length > 0) === answerable)).length;
+  const answerable = rows.filter((r) => r.right.length).length;
+  const citedRight = n("right", true), wrong = n("wrong");
+  const call: Call = wrong / rows.length > 0.2 ? "stop" : wrong === 0 && citedRight / answerable >= 0.8 ? "scale" : "iterate";
+  return { rows, answerable, citedRight, declinedRight: n("right", false), declined: n("declined"), wrong, call };
 }

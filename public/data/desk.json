@@ -57,8 +57,8 @@
      "quote": "The budget proposes to change the T1 return filing deadline and balance due dates from April 30 to May 15 for all individuals"
     },
     {
-     "passage": "p9-10",
-     "page": 9,
+     "passage": "p11-14",
+     "page": 11,
      "sentences": [
       0
      ],
@@ -190,8 +190,8 @@
      "quote": "The 2026 federal budget proposes to allow a program to qualify even if a student received financial assistance from an arm’s-length person."
     },
     {
-     "passage": "p9-10",
-     "page": 9,
+     "passage": "p11-3",
+     "page": 11,
      "sentences": [
       0
      ],
@@ -274,6 +274,44 @@
     "adoption expenses",
     "home accessibility",
     "clergy"
+   ],
+   "proposals": [
+    {
+     "term": "adoption",
+     "passage": "p10-13",
+     "page": 10,
+     "sentences": [
+      0
+     ],
+     "quote": "$1,200 per adopted child for the adoption expense credit in the year an adoption is completed by an eligible adoptive parent"
+    },
+    {
+     "term": "labour mobility",
+     "passage": "p10-11",
+     "page": 10,
+     "sentences": [
+      0
+     ],
+     "quote": "$1,500 per year for the labour mobility deduction in respect of eligible tradespeople and apprentices working in the construction industry who undertake an eligible temporary relocation"
+    },
+    {
+     "term": "home accessibility",
+     "passage": "p10-12",
+     "page": 10,
+     "sentences": [
+      0
+     ],
+     "quote": "$1,000 for the home accessibility credit in respect of qualifying home renovation or alteration expenses"
+    },
+    {
+     "term": "clergy",
+     "passage": "p10-10",
+     "page": 10,
+     "sentences": [
+      0
+     ],
+     "quote": "$1,000 for each month of eligibility for the clergy residence deduction, up to a maximum of $12,000 per year"
+    }
    ]
   },
   {
@@ -385,6 +423,14 @@
     }
    ],
    "chapter": [],
+   "today": {
+    "passage": "p9-13",
+    "page": 9,
+    "sentences": [
+     0
+    ],
+    "quote": "Under the current rules, individuals need to track their expenses and keep receipts to claim the METC."
+   },
    "terms": [
     "medical expense",
     "medical expenses",
@@ -450,6 +496,14 @@
     }
    ],
    "chapter": [],
+   "today": {
+    "passage": "p12-7",
+    "page": 12,
+    "sentences": [
+     0
+    ],
+    "quote": "Currently, the deadline applicable to an individual to file a notice of objection to an income tax assessment is the later of 90 days after the notice of assessment is sent and one year after the T1 return filing due date for the taxation year being assessed."
+   },
    "terms": [
     "objection",
     "objections",
@@ -524,7 +578,6 @@
    "id": "q-t1135",
    "chip": "Florida condo",
    "item": "t1135",
-   "chapterQuote": 0,
    "q": "I rent out a Florida condo that cost $150,000. Do I have to file Form T1135?",
    "answer": {
     "before": "Yes. Its cost is over the guide's CDN$100,000 line, so Form T1135 is due with your return.",
@@ -545,7 +598,6 @@
    "id": "q-moving",
    "chip": "Moving for school",
    "item": "flat",
-   "chapterQuote": 0,
    "q": "I moved 300 km to start university. Can I deduct my moving costs?",
    "answer": {
     "before": "Possibly, against taxable scholarships or grants, if you're a full-time student and the new home is at least 40 km closer to school.",

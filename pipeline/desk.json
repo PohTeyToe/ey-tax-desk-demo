@@ -126,6 +126,12 @@
     "adoption expenses",
     "home accessibility",
     "clergy"
+   ],
+   "proposals": [
+    { "term": "adoption", "quote": "$1,200 per adopted child for the adoption expense credit in the year an adoption is completed by an eligible adoptive parent" },
+    { "term": "labour mobility", "quote": "$1,500 per year for the labour mobility deduction in respect of eligible tradespeople and apprentices working in the construction industry who undertake an eligible temporary relocation" },
+    { "term": "home accessibility", "quote": "$1,000 for the home accessibility credit in respect of qualifying home renovation or alteration expenses" },
+    { "term": "clergy", "quote": "$1,000 for each month of eligibility for the clergy residence deduction, up to a maximum of $12,000 per year" }
    ]
   },
   {
@@ -181,6 +187,7 @@
     "This measure will apply to the 2026 and subsequent taxation years."
    ],
    "chapter": [],
+   "today": "Under the current rules, individuals need to track their expenses and keep receipts to claim the METC.",
    "terms": [
     "medical expense",
     "medical expenses",
@@ -218,6 +225,7 @@
     "This measure will apply to assessments sent on or after the day that is three months after the enactment of the related legislation."
    ],
    "chapter": [],
+   "today": "Currently, the deadline applicable to an individual to file a notice of objection to an income tax assessment is the later of 90 days after the notice of assessment is sent and one year after the T1 return filing due date for the taxation year being assessed.",
    "terms": [
     "objection",
     "objections",
@@ -271,7 +279,6 @@
    "id": "q-t1135",
    "chip": "Florida condo",
    "item": "t1135",
-   "chapterQuote": 0,
    "q": "I rent out a Florida condo that cost $150,000. Do I have to file Form T1135?",
    "answer": {
     "before": "Yes. Its cost is over the guide's CDN$100,000 line, so Form T1135 is due with your return.",
@@ -292,7 +299,6 @@
    "id": "q-moving",
    "chip": "Moving for school",
    "item": "flat",
-   "chapterQuote": 0,
    "q": "I moved 300 km to start university. Can I deduct my moving costs?",
    "answer": {
     "before": "Possibly, against taxable scholarships or grants, if you're a full-time student and the new home is at least 40 km closer to school.",
