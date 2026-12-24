@@ -229,17 +229,25 @@ export type Check = {
 export type Outcome = "right" | "declined" | "wrong";
 export type Call = "scale" | "iterate" | "stop";
 
+/** What a system did with a question: cite sentences of a passage, decline, or (Claude only) give words
+ *  that are not in the passage it named. Code never shows such a quote, and the check counts it as wrong. */
+export type Reply =
+  | { kind: "cite"; p: Passage; sentences: number[]; quote: string }
+  | { kind: "decline"; why: string }
+  | { kind: "rejected"; raw: string };
+
 /** Right: the cited sentence is on an expected page and holds the expected words, or a question these pages
  *  do not answer was declined. Declined: an answerable question was declined. Wrong: anything else. */
-export function runCheck(ix: Index, desk: Desk, check: Check, bar = BAR) {
-  const rows = check.questions.map(({ q, right }) => {
-    const v = decide(ix, desk, q, bar);
-    const page = v.kind === "cite" ? v.hit.p.page : null;
-    const text = v.kind === "cite" ? v.hit.p.sentences[v.sentence] : "";
-    const outcome: Outcome = v.kind === "decline" ? (right.length ? "declined" : "right")
-      : right.some((r) => r.page === page && text.includes(r.has)) ? "right" : "wrong";
-    return { q, right, page, text, outcome };
-  });
+export function judge(right: Check["questions"][0]["right"], r: Reply): Outcome {
+  if (r.kind === "rejected") return "wrong";
+  if (r.kind === "decline") return right.length ? "declined" : "right";
+  const text = r.sentences.map((i) => r.p.sentences[i]).join(" ");
+  return right.some((x) => x.page === r.p.page && text.includes(x.has)) ? "right" : "wrong";
+}
+
+/** The counts and the call for one run of one system over the fixed questions. */
+export function score(check: Check, replies: Reply[]) {
+  const rows = check.questions.map(({ q, right }, i) => ({ q, right, reply: replies[i], outcome: judge(right, replies[i]) }));
   const n = (o: Outcome, answerable?: boolean) =>
     rows.filter((r) => r.outcome === o && (answerable === undefined || (r.right.length > 0) === answerable)).length;
   const answerable = rows.filter((r) => r.right.length).length;
@@ -247,3 +255,49 @@ export function runCheck(ix: Index, desk: Desk, check: Check, bar = BAR) {
   const call: Call = wrong / rows.length > 0.2 ? "stop" : wrong === 0 && citedRight / answerable >= 0.8 ? "scale" : "iterate";
   return { rows, answerable, citedRight, declinedRight: n("right", false), declined: n("declined"), wrong, call };
 }
+
+/** The baseline: the word search as it stood when the questions were fixed. */
+export const wordSearch = (ix: Index, desk: Desk, q: string): Reply => {
+  const v = decide(ix, desk, q, BAR);
+  return v.kind === "decline" ? { kind: "decline", why: "Too few words in common." }
+    : { kind: "cite", p: v.hit.p, sentences: [v.sentence], quote: v.hit.p.sentences[v.sentence] };
+};
+
+// ---------- the second system: Claude over the same search's passages, saved runs only ----------
+/** How many passages Claude is given. Set before the first run, to the 8 the search already ranks. */
+export const SHOWN = 8;
+export type SavedAnswer = { q: string; shown: string[]; raw: string };
+export type Saved = {
+  model: string; effort: string; cli: string; date: string; prompt: string;
+  runs: { started: string; check: SavedAnswer[]; examples: SavedAnswer[] }[];
+};
+
+/** The user message for one question. The rules are in pipeline/prompt.md. */
+export const message = (q: string, shown: Passage[]) =>
+  `Question: ${q}\n\n` + shown.map((p) => `[${p.id}] page ${p.page}${p.section ? `, ${p.section}` : ""}\n${p.text}`).join("\n\n");
+
+const plain = (s: string) => s.replace(/[’‘]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, " ").trim();
+
+/** Check a saved answer: the passage must be one Claude was shown, and the quote must be in it word for word.
+ *  Only curly quotes and spacing are evened out. */
+export function readSaved(ix: Index, a: SavedAnswer): Reply {
+  const bad: Reply = { kind: "rejected", raw: a.raw };
+  let r: any;
+  try { r = JSON.parse(a.raw.replace(/^```(?:json)?\s*|\s*```$/g, "")); } catch { return bad; }
+  if (typeof r?.decline === "string") return { kind: "decline", why: r.decline };
+  const p = a.shown.includes(r?.passage) ? ix.byId.get(r.passage) : undefined;
+  const quote = typeof r?.quote === "string" ? plain(r.quote) : "";
+  if (!p || !quote) return bad;
+  const at = plain(p.sentences.join(" ")).indexOf(quote);
+  if (at < 0) return bad;
+  const sentences: number[] = [];
+  let pos = 0;
+  p.sentences.forEach((s, i) => {
+    const end = pos + plain(s).length;
+    if (pos < at + quote.length && end > at) sentences.push(i);
+    pos = end + 1;
+  });
+  return { kind: "cite", p, sentences, quote: r.quote.trim() };
+}
+/** Several runs, one call: the most cautious of them. */
+export const strictest = (calls: Call[]): Call => (["stop", "iterate", "scale"] as const).find((c) => calls.includes(c))!;
