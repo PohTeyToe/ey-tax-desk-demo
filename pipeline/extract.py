@@ -179,7 +179,7 @@ def main(pdf_path):
     data = {"source": {
         "title": doc.metadata["title"], "publisher": "EY Canada", "url": GUIDE_URL,
         "pages_total": doc.page_count, "up_to_date": "November 5, 2026", "chapter_pages": CHAPTERS,
-        # Chapter pages that cite a Budget 2026 measure, and those that only link to EY's budget web page.
+        # Chapter pages with one of these phrases for the 2026 budget (not a search for each measure's name), and those that only link to EY's budget web page.
         "chapter_pages_citing_budget_2026": chapter_pages(
             r"2026 federal budget|federal budget 2026|budget 2026|2026 budget|feature chapter|Tax Alert 2026 Issue No\. 48"),
         "chapter_pages_linking_to_budget_news": chapter_pages(r"2026 government budget information")},

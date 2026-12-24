@@ -1,7 +1,7 @@
 import "./style.css";
 import {
-  BAR, budgetCheck, buildIndex, bestSentence, decide, isFeature, pasted, proposalFor, ruleFor, runCheck, shortlist,
-  type Check, type Corpus, type Desk, type Index, type Item, type Outcome, type Passage, type Pin, type Question,
+  budgetFor, buildIndex, isFeature, proposalFor, readSaved, ruleFor, score, strictest, typed, wordSearch,
+  type Check, type Corpus, type Desk, type Index, type Item, type Outcome, type Passage, type Pin, type Reply, type Saved,
 } from "./engine.ts";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -9,33 +9,19 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const YEARS = [2026, 2027, 2028];
 
-type State = {
-  q: Question | null;              // a recorded question, or null for the visitor's own
-  own: { text: string; pick: string | null };
-  pending: boolean;                // the question is still being typed: show no result, never the last one
-  year: number; mode: "search" | "desk"; showBudget: boolean; touring: boolean; bar: number; k: number;
-};
-
 const get = <T,>(f: string) => fetch(`/data/${f}.json`).then((r) => r.json() as Promise<T>);
 type Clip = { w: number; h: number; marks: number[][][] };
-const [corpus, desk, clips, check] = await Promise.all([
-  get<Corpus>("corpus"), get<Desk>("desk"), get<Record<string, Clip>>("clips"), get<Check>("check"),
+const [corpus, desk, clips, check, saved] = await Promise.all([
+  get<Corpus>("corpus"), get<Desk>("desk"), get<Record<string, Clip>>("clips"), get<Check>("check"), get<Saved>("claude"),
 ]);
 const ix: Index = buildIndex(corpus);
 const P = (id: string) => ix.byId.get(id)!;
 const itemOf = (id: string | null) => desk.items.find((i) => i.id === id) ?? null;
-const st: State = {
-  q: desk.questions[0], own: { text: "", pick: null }, pending: false, year: 2028, mode: "desk",
-  showBudget: false, touring: !reduced, bar: BAR, k: 3,
-};
-const pct = (n: number) => `${Math.round(n * 100)}%`;
 
 // ---------- static text from the data ----------
 for (const id of ["srcLink", "footSrc"]) $<HTMLAnchorElement>(id).href = corpus.source.url;
 $("nPages").textContent = String(corpus.pages.length);
-$("stepSearch").textContent = `${ix.docs.length} passages from ${corpus.pages.length} of ${corpus.source.pages_total} pages, ranked by word match.`;
-const pinsOf = (i: Item) => [...i.feature, ...i.chapter, ...(i.proposals ?? []), ...(i.today ? [i.today] : [])];
-$("stepCite").textContent = `The sentence is highlighted in EY's own passage. ${desk.items.flatMap(pinsOf).length} fixed quotes are checked word for word at build.`;
+$("stepSearch").textContent = `From ${corpus.pages.length} of the guide's ${corpus.source.pages_total} pages, by word match.`;
 
 // ---------- the page clipping ----------
 /** Show a passage: EY's own cut-out when there is one and it is big enough to read, otherwise its words set in type. */
@@ -58,243 +44,147 @@ function clip(el: HTMLElement, passageId: string, sentences: number[], opts: { f
 }
 
 const pageLabel = (p: Passage) => `${isFeature(p) ? "Budget 2026 feature" : p.chapter.replace(/^CHAPTER (\d+).*/, "Chapter $1")} · p. ${p.page}`;
-const caption = (p: Passage, ...more: string[]) => [pageLabel(p), ...more].filter(Boolean).join(" · ");
 const pinText = (pin: Pin) => pin.sentences.map((i) => P(pin.passage).sentences[i]).join(" ");
 const yearLine = (item: Item, year: number) => {
   const r = ruleFor(item, year);
   return r === "unknown" ? "Start date not set yet" : r === "budget" ? `Applies to ${year}, if passed` : `Not in ${year}. Covers ${item.fromLabel}, if passed`;
 };
 
-// ---------- the desk ----------
-type View = {
-  sheet: { id: string; sents: number[]; faded?: boolean; cap: string } | { blank: string };
-  sticky: { item: Item; pin: Pin; why: string } | null;
-  stamp: { kind: "cite" | "decline" | "missed"; text: string } | null;
-  answer: string; rule: string;
-};
+// ---------- the desk: Claude's saved answers to the example questions ----------
+const examples = desk.questions.map((q, i) => ({ q, reply: readSaved(ix, saved.runs[0].examples[i]), shown: saved.runs[0].examples[i].shown }));
+let at = 0, year = 2028;
 
-const ruleName = (r: ReturnType<typeof ruleFor> | null) => (r === "budget" ? "Budget proposal" : r === "chapter" ? "Chapter rule" : "No rule yet");
-const blankView = (blank: string): View => ({ sheet: { blank }, sticky: null, stamp: null, answer: `<p class="ans small">${esc(blank)}</p>`, rule: "" });
-
-function viewFor(): View {
-  const text = st.q ? st.q.q : st.own.text;
-  if (st.pending) return blankView("Reading the question…");
-  if (!text) return blankView("Type a question. The desk cites a clause or declines.");
-  if (st.mode === "search" && itemOf(st.q?.item ?? null)) return searchOnlyView(st.q!, itemOf(st.q!.item)!);
-
-  // The tour, the example questions and the visitor's own question all take this one path.
-  const v = decide(ix, desk, text, st.bar, st.q ? null : st.own.pick);
-  if (v.kind === "decline") {
-    const c = v.closest;
-    return {
-      sheet: !c ? { blank: "No passage uses a word from this question." }
-        : { id: c.p.id, sents: [], faded: true, cap: v.broad ? caption(c.p, "one of many matches") : `Closest: ${caption(c.p, `${pct(c.strength)} match`)}` },
-      sticky: null,
-      stamp: { kind: "decline", text: "Declined" },
-      answer: `<p class="ans-year">Declined</p><p class="ans">${v.broad ? "That is too little to go on. Name what you are asking about, such as a form, a credit or a date."
-        : `No clause in the ${corpus.pages.length} pages this desk reads covers this well enough to cite${c ? ` (best match ${pct(c.strength)}, bar ${pct(st.bar)})` : ""}.`}</p>`,
-      rule: "No clause cited",
-    };
-  }
-
-  const p = v.hit.p, found = st.mode === "desk" ? v.budget[0] ?? null : null;
-  const cited = p.sentences[v.sentence];
-  const proposal = found && proposalFor(found.item, `${text} ${cited} ${p.section}`);
-  const rule = found && ruleFor(found.item, st.year);
-  // The short written answer was written from a named clause, so it only shows when the engine cites that clause.
-  const written = st.q?.answer && found?.item.id === st.q.item && found.item.chapter.some((c) => c.passage === p.id) ? st.q.answer : null;
-  const budget = found && proposal ? `<p class="ans small">Budget 2026: ${esc(found.item.title)}. ${esc(yearLine(found.item, st.year))}.</p>` : "";
-  const cites = `<p class="cites">Cites <button type="button" data-cite="chapter" class="${st.showBudget ? "" : "on"}">${esc(pageLabel(p))}</button>` +
-    (proposal && proposal.passage !== p.id ? ` <button type="button" data-cite="budget" class="${st.showBudget ? "on" : ""}">Budget · p. ${proposal.page}</button>` : "") + `</p>`;
-  return {
-    sheet: st.showBudget && proposal
-      ? { id: proposal.passage, sents: proposal.sentences, cap: caption(P(proposal.passage), P(proposal.passage).section) }
-      : { id: p.id, sents: [v.sentence], cap: caption(p, `${pct(v.hit.strength)} match`) },
-    // No note on top of a passage that is already the budget's own proposal.
-    sticky: found && proposal && proposal.passage !== p.id ? { item: found.item, pin: proposal, why: `Budget check matched “${found.term}”` } : null,
-    stamp: { kind: "cite", text: "Cited" },
-    answer: (written ? `<p class="ans-year">For ${st.year}:</p><p class="ans">${esc(rule === "budget" ? written.after : written.before)}</p>`
-      : `<p class="ans-year">EY's guide says:</p><p class="ans quote">“${esc(cited)}”</p>` +
-        (st.mode === "search" ? `<p class="ans small">Budget check is off.</p>` : budget || `<p class="ans small">No Budget 2026 item on pages 8 to 12 uses these words.</p>`)) + cites,
-    rule: found ? ruleName(rule) : "Chapter rule",
-  };
-}
-
-const slip = (x: { page: number; n: number; is: string }, i = 0) =>
-  `<span class="slip ${x.is === "budget" ? "y" : x.is === "chapter" ? "b" : ""}" style="--i:${i}">p. ${x.page}${x.n > 1 ? ` ×${x.n}` : ""}</span>`;
-
-function searchOnlyView(q: Question, item: Item): View {
-  const r = pasted(ix, desk, q, 3);
-  const shown = (r.chapterHit ?? r.top[0]).p, page = item.feature[0].page;
-  const rule = ruleFor(item, st.year);
-  const missed = !r.changeIn && rule === "budget";
-  const where = !r.budgetHit ? `Page ${page}, where the budget changes this, is not among them.`
-    : r.changeIn ? `Page ${page} is among them, with the budget's change.`
-    : `Page ${page} is among them, but only its paragraph on today's rule. The change itself was not pasted.`;
-  return {
-    sheet: { id: shown.id, sents: [bestSentence(ix, shown, q.q)], cap: caption(shown, "pasted by the search") },
-    sticky: null,
-    stamp: missed ? { kind: "missed", text: "Missed the change" } : { kind: "cite", text: r.changeIn ? "Change pasted" : "Today's rule only" },
-    answer: `<p class="ans-year">3 passages pasted, from:</p><p class="slips-inline">${r.pages.map((x) => slip(x)).join("")}</p><p class="ans small">${where}${
-      !r.changeIn && rule === "chapter" ? ` For ${st.year} the chapter's rule still holds.` : ""}</p>`,
-    rule: ruleName(rule),
-  };
-}
-
-let lastSig = "";
-function render(animate = !reduced) {
-  const v = viewFor();
-  const sig = JSON.stringify([v.sheet, v.sticky?.item.id, v.stamp]);
-  const fresh = animate && sig !== lastSig;
-  lastSig = sig;
-  const box = $("clip");
-  if ("blank" in v.sheet) {
+function renderDesk(animate = !reduced) {
+  const { q, reply, shown } = examples[at];
+  $("askText").textContent = q.q;
+  $("calYear").textContent = String(year);
+  for (const b of $("years").querySelectorAll("button")) b.setAttribute("aria-pressed", String(Number(b.dataset.y) === year));
+  for (const b of $("qchips").querySelectorAll("button")) b.setAttribute("aria-pressed", String(Number(b.dataset.q) === at));
+  const stamp = $("stamp"), sticky = $("sticky"), box = $("clip");
+  stamp.className = `stamp ${reply.kind}${animate ? " thump" : ""}`;
+  stamp.textContent = { cite: "Quote checked", decline: "Declined", rejected: "Rejected" }[reply.kind];
+  sticky.className = "sticky"; sticky.innerHTML = "";
+  if (reply.kind !== "cite") {
+    const why = reply.kind === "decline" ? reply.why : "Claude's words are not in the passage it named, so they are not shown.";
+    const pages = [...new Set(shown.map((id) => P(id).page))].sort((a, b) => a - b);
     box.className = "clip blank"; box.style.width = box.style.height = "";
-    box.innerHTML = `<p>${esc(v.sheet.blank)}</p>`;
+    box.innerHTML = `<p>No quote.<br>Claude read ${shown.length} passages, on pages ${pages.join(", ")}.</p>`;
     $("sheetCap").textContent = "";
-  } else {
-    box.classList.remove("blank");
-    clip(box, v.sheet.id, v.sheet.sents, { faded: v.sheet.faded, animate: fresh });
-    $("sheetCap").textContent = v.sheet.cap;
+    $("calRule").textContent = "No rule cited";
+    $("answer").innerHTML = `<p class="ans-year">Claude declined</p><p class="ans small">“${esc(why)}”</p>`;
+    return;
   }
-  const sticky = $("sticky");
-  if (v.sticky) {
-    const it = v.sticky.item, r = ruleFor(it, st.year);
-    sticky.innerHTML = `<b>Budget 2026 · p. ${v.sticky.pin.page}</b><span class="stk-q">“${esc(pinText(v.sticky.pin))}”</span>
-      <span class="stk-y ${r === "budget" ? "on" : ""}">${esc(yearLine(it, st.year))}</span><span class="stk-why">${esc(v.sticky.why)}</span>`;
-    sticky.className = `sticky show${fresh ? " land" : ""}${r === "chapter" ? " later" : ""}`;
-  } else { sticky.className = "sticky"; sticky.innerHTML = ""; }
-  const stamp = $("stamp");
-  stamp.textContent = v.stamp?.text ?? "";
-  stamp.className = v.stamp ? `stamp ${v.stamp.kind}${fresh ? " thump" : ""}` : "stamp";
-  stamp.hidden = !v.stamp;
-  $("answer").innerHTML = v.answer;
-  $("calYear").textContent = String(st.year);
-  $("calRule").textContent = v.rule;
-  for (const b of $("years").querySelectorAll("button")) b.setAttribute("aria-pressed", String(Number(b.dataset.y) === st.year));
-  for (const b of $("modes").querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.mode === st.mode));
-  for (const b of $("qchips").querySelectorAll("button")) b.setAttribute("aria-pressed", String(st.q?.id === b.dataset.q));
-  if (!st.q) $("sugs").innerHTML = suggestions();
+  const { p, sentences } = reply;
+  const cited = sentences.map((i) => p.sentences[i]).join(" ");
+  const found = budgetFor(desk, q.q, p, cited)[0] ?? null;
+  const rule = found && ruleFor(found.item, year);
+  box.classList.remove("blank");
+  clip(box, p.id, sentences, { animate });
+  $("sheetCap").textContent = pageLabel(p);
+  $("calRule").textContent = rule === "budget" ? "Budget proposal" : rule === "unknown" ? "No start date yet" : "Rule in force";
+  let pages = `p. ${p.page}`;
+  if (found) {
+    const pin = proposalFor(found.item, `${q.q} ${cited} ${p.section}`);
+    if (pin.page !== p.page) pages += ` and p. ${pin.page}`;
+    sticky.innerHTML = `<b>Budget 2026 · p. ${pin.page}</b><span class="stk-q">“${esc(pinText(pin))}”</span>
+      <span class="stk-y ${rule === "budget" ? "on" : ""}">${esc(yearLine(found.item, year))}</span>`;
+    sticky.className = `sticky show${animate ? " land" : ""}${rule === "chapter" ? " later" : ""}`;
+  }
+  // The short answer was written by hand from a named clause, so it only shows when Claude quoted that clause.
+  const from = found?.item.id === q.item ? [...found!.item.chapter, ...(found!.item.today ? [found!.item.today] : [])] : [];
+  const written = q.answer && from.some((c) => c.passage === p.id) ? (rule === "budget" ? q.answer.after : q.answer.before) : null;
+  $("answer").innerHTML = `<p class="ans-year">For ${year}</p><p class="ans">${esc(written ?? cited)}</p>
+    <p class="ans small">From ${pages}.${written ? " Short answer written by hand." : ""}</p>`;
 }
 
-function flipCalendar() {
-  const c = $("calendar");
-  c.classList.remove("flip"); void c.offsetWidth; if (!reduced) c.classList.add("flip");
+/** Hold the desk at the height of its tallest answer, so nothing below it moves when the question or year changes. */
+function reserve() {
+  const now = [at, year], boxes = [$("askText"), $("table")], tallest = [0, 0];
+  for (const b of boxes) b.style.minHeight = "0";
+  for (at = 0; at < examples.length; at++) for (year of YEARS) {
+    renderDesk(false);
+    boxes.forEach((b, i) => { tallest[i] = Math.max(tallest[i], Math.ceil(b.getBoundingClientRect().height)); });
+  }
+  [at, year] = now;
+  boxes.forEach((b, i) => { b.style.minHeight = `${tallest[i]}px`; });
 }
 
-// ---------- controls ----------
 $("years").innerHTML = YEARS.map((y) => `<button type="button" data-y="${y}">${y}</button>`).join("");
-$("qchips").innerHTML = desk.questions.map((q) => `<button type="button" data-q="${q.id}">${esc(q.chip)}</button>`).join("");
-
+$("qchips").innerHTML = examples.map(({ q }, i) => `<button type="button" data-q="${i}">${esc(q.chip)}</button>`).join("");
 $("years").addEventListener("click", (e) => {
   const b = (e.target as HTMLElement).closest("button"); if (!b) return;
-  stopTour(); st.year = Number(b.dataset.y); flipCalendar(); render();
-});
-$("modes").addEventListener("click", (e) => {
-  const b = (e.target as HTMLElement).closest("button"); if (!b) return;
-  stopTour(); st.mode = b.dataset.mode as State["mode"]; st.showBudget = false; render();
+  year = Number(b.dataset.y); renderDesk(false);
+  const c = $("calendar");
+  c.classList.remove("flip"); void c.offsetWidth; if (!reduced) c.classList.add("flip");
 });
 $("qchips").addEventListener("click", (e) => {
   const b = (e.target as HTMLElement).closest("button"); if (!b) return;
-  stopTour(); pickQuestion(desk.questions.find((q) => q.id === b.dataset.q)!, false);
-});
-$("answer").addEventListener("click", (e) => {
-  const b = (e.target as HTMLElement).closest("button[data-cite]") as HTMLElement | null; if (!b) return;
-  stopTour(); st.showBudget = b.dataset.cite === "budget"; render();
+  at = Number(b.dataset.q); renderDesk();
 });
 
-function pickQuestion(q: Question, typed: boolean) {
-  st.q = q; st.showBudget = false;
-  $("ownForm").hidden = true;
-  const item = itemOf(q.item);
-  if (st.touring && item?.from) { st.year = item.from; flipCalendar(); }
-  clearInterval(typer);
-  if (!typed || reduced) { $("askText").textContent = q.q; st.pending = false; render(); return; }
-  // While the question is being typed the sheet is blank, so the last answer never sits under the next question.
-  st.pending = true; render(false);
-  const el = $("askText");
-  let i = 0; el.textContent = "";
-  el.classList.add("typing");
-  typer = window.setInterval(() => {
-    el.textContent = q.q.slice(0, ++i);
-    if (i >= q.q.length) { clearInterval(typer); el.classList.remove("typing"); st.pending = false; render(); }
-  }, 28);
-}
+// ---------- the comparison ----------
+const word = score(check, check.questions.map(({ q }) => wordSearch(ix, q)));
+const runs = saved.runs.map((r) => score(check, r.check.map((a) => readSaved(ix, a))));
+const claude = runs[0];
+const LOOK: Record<Outcome, [string, string]> = { right: ["✓", "Right"], declined: ["–", "Declined, but the pages answer it"], wrong: ["✕", "Wrong"] };
+const verdict = (r: { outcome: Outcome; reply: Reply }) => (r.outcome === "right" && r.reply.kind === "decline" ? "Rightly declined" : LOOK[r.outcome][1]);
+const cells = (rows: { outcome: Outcome }[]) => rows.map((r, i) => `<i class="${r.outcome}" style="--i:${i}"></i>`).join("");
+$("cellsWord").innerHTML = cells(word.rows);
+$("cellsClaude").innerHTML = cells(claude.rows);
+$("ruleText").textContent = `${check.rule.scale} ${check.rule.stop} ${check.rule.iterate} Word search: ${word.call}. Claude: ${strictest(runs.map((r) => r.call))}.`;
 
-let typer = 0;
-
-// ---------- the tour ----------
-let tourTimer = 0, tourAt = 0;
-function tourStep() {
-  if (!st.touring) return;
-  pickQuestion(desk.questions[tourAt % desk.questions.length], true);
-  tourAt++;
-  tourTimer = window.setTimeout(tourStep, 8200);
+$("pairs").innerHTML = check.questions.map(({ q }, i) => {
+  const a = word.rows[i], b = claude.rows[i];
+  return `<button type="button" data-i="${i}" aria-label="${esc(`${q} Word search: ${verdict(a)}. Claude: ${verdict(b)}.`)}"><i class="${a.outcome}">${LOOK[a.outcome][0]}</i><i class="${b.outcome}">${LOOK[b.outcome][0]}</i></button>`;
+}).join("");
+function sideHtml(name: string, r: { outcome: Outcome; reply: Reply }, note = "") {
+  const said = r.reply.kind === "cite" ? `“${esc(r.reply.quote)}” <span class="pg">p. ${r.reply.p.page}</span>`
+    : r.reply.kind === "decline" ? `Declined. ${esc(r.reply.why)}` : "Gave words that are not in the passage.";
+  return `<div class="half"><h3>${name}</h3><p><b class="tag ${r.outcome}">${LOOK[r.outcome][0]} ${verdict(r)}</b></p><p>${said}</p>${note ? `<p class="meta">${note}</p>` : ""}</div>`;
 }
-function stopTour() {
-  if (!st.touring) return;
-  st.touring = false; clearTimeout(tourTimer); clearInterval(typer);
-  $("askText").classList.remove("typing");
-  if (st.q) $("askText").textContent = st.q.q;
-  if (st.pending) { st.pending = false; render(false); }
-  $("pause").textContent = "▶ Play tour";
+let shownRow = Math.max(0, word.rows.findIndex((r, i) => r.outcome === "wrong" && claude.rows[i].outcome === "right"));
+function rowHtml(i: number) {
+  const same = runs.filter((r) => r.rows[i].outcome === claude.rows[i].outcome).length;
+  const { q, right } = check.questions[i];
+  return `<p class="vs-q">${esc(q)}</p><div class="vs">${sideHtml("Word search", word.rows[i])}${sideHtml("Claude, run 1", claude.rows[i], `Same result in ${same} of ${runs.length} runs.`)}</div>
+    <p class="meta">Expected: ${right.length ? right.map((x) => `p. ${x.page}, “${esc(x.has)}”`).join(" or ") : "decline. These pages do not answer it."}</p>`;
 }
-$("pause").addEventListener("click", () => {
-  if (st.touring) { stopTour(); return; }
-  st.touring = true; st.mode = "desk";
-  $("pause").textContent = "❚❚ Pause tour";
-  tourAt = Math.max(0, desk.questions.findIndex((q) => q.id === st.q?.id) + 1); tourStep();
+function renderRow() {
+  for (const b of $("pairs").querySelectorAll("button")) b.setAttribute("aria-pressed", String(Number(b.dataset.i) === shownRow));
+  $("versus").innerHTML = rowHtml(shownRow);
+}
+function reserveRow() {
+  const box = $("versus");
+  let tallest = 0;
+  box.style.minHeight = "0";
+  check.questions.forEach((_, i) => { box.innerHTML = rowHtml(i); tallest = Math.max(tallest, Math.ceil(box.getBoundingClientRect().height)); });
+  box.style.minHeight = `${tallest}px`;
+}
+$("pairs").addEventListener("click", (e) => {
+  const b = (e.target as HTMLElement).closest("button"); if (!b) return;
+  shownRow = Number(b.dataset.i); renderRow();
 });
 
-// ---------- your own question ----------
+// ---------- your own question: word search only ----------
 const ownInput = $<HTMLInputElement>("ownInput");
-function openOwn() {
-  stopTour(); clearTimeout(debounce);
-  st.q = null; st.own = { text: "", pick: null }; st.pending = false; st.showBudget = false;
-  $("ownForm").hidden = false; $("askText").textContent = "Your question…"; ownInput.value = "";
-  render(false); ownInput.focus();
+const list = (words: string[]) => words.slice(0, 8).map((w) => `<span>${esc(w.length > 24 ? w.slice(0, 24) + "…" : w)}</span>`).join("") + (words.length > 8 ? ` and ${words.length - 8} more` : "");
+function renderTyped() {
+  const q = ownInput.value.trim(), out = $("typed");
+  if (!q) { out.innerHTML = `<p class="ans small">Try a topic such as instalments, home office, scholarships or foreign property.</p>`; return; }
+  const t = typed(ix, q);
+  const near = t.near.map(({ p, sentence }) => `<li><b>${esc(pageLabel(p))}</b> ${esc(p.sentences[sentence])}</li>`);
+  const words = (t.found.length ? `<p class="words yes">In ${t.match ? "this" : "the nearest"} sentence: ${list(t.found)}</p>` : "") + (t.missing.length ? `<p class="words no">Not in it: ${list(t.missing)}</p>` : "");
+  if (t.match) {
+    out.innerHTML = `<p><span class="stamp match">Word match</span></p><ul class="near top">${near[0]}</ul>${words}
+      <p class="ans small">The words match. Nothing has checked that this answers you. Read the page.</p>`;
+    return;
+  }
+  out.innerHTML = `<p><span class="stamp decline">Declined</span></p>
+    <p class="ans small">${t.broad ? "That is too little to go on. Name a form, a credit or a date." : near.length ? "No single sentence holds all your key words." : "No passage uses these words."}</p>
+    ${t.broad ? "" : words}${near.length && !t.broad ? `<details><summary>Nearest passages, not answers</summary><ul class="near">${near.join("")}</ul></details>` : ""}`;
 }
-$("ownBtn").addEventListener("click", openOwn);
-$("askText").addEventListener("click", openOwn);
-let debounce = 0;
-/** Every edit clears the last result at once; the new one lands when typing pauses. */
-ownInput.addEventListener("input", () => {
-  clearTimeout(debounce);
-  st.own = { text: ownInput.value.trim(), pick: null }; st.showBudget = false;
-  st.pending = !!st.own.text;
-  $("askText").textContent = st.own.text || "Your question…";
-  render(false);
-  if (st.pending) debounce = window.setTimeout(settle, 250);
-});
-function settle() { clearTimeout(debounce); if (st.pending) { st.pending = false; render(); } }
-$("ownForm").addEventListener("submit", (e) => { e.preventDefault(); settle(); });
-
-/** The passages the desk weighed for the visitor's question. The one it cites is marked. */
-function suggestions(): string {
-  if (!st.own.text) return `<p class="fine">Type a question about filing, instalments, credits, students, foreign property…</p>`;
-  if (st.pending) return "";
-  const hits = shortlist(ix, st.own.text, st.bar);
-  if (!hits.length) return `<p class="fine">No passage shares a word with that, so the desk declines.</p>`;
-  const v = decide(ix, desk, st.own.text, st.bar, st.own.pick);
-  return hits.map((h) => {
-    const weak = h.strength < st.bar, on = v.kind === "cite" && v.hit.p.id === h.p.id;
-    const s = h.p.sentences[bestSentence(ix, h.p, st.own.text)];
-    return `<button type="button" class="sug ${on ? "on" : ""} ${weak ? "weak" : ""}" aria-pressed="${on}" data-p="${h.p.id}">
-      <span class="sug-where">${esc(caption(h.p, h.p.section))}</span>
-      <span class="sug-text">${esc(s.length > 120 ? s.slice(0, 120).trimEnd() + "…" : s)}</span>
-      <span class="meter"><i style="width:${pct(h.strength)}"></i></span><span class="sug-pct">${pct(h.strength)}${weak ? " · below the bar" : ""}</span></button>`;
-  }).join("");
-}
-$("sugs").addEventListener("click", (e) => {
-  const b = (e.target as HTMLElement).closest("button[data-p]") as HTMLElement | null; if (!b) return;
-  st.own.pick = b.dataset.p!; st.showBudget = false; render();
-  $("sheet").scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "nearest" });
-});
-$("bar").addEventListener("input", () => {
-  st.bar = Number($<HTMLInputElement>("bar").value) / 100;
-  $("barOut").textContent = pct(st.bar);
-  render(false);
-});
+ownInput.addEventListener("input", renderTyped);
+$("ownForm").addEventListener("submit", (e) => e.preventDefault());
 
 // ---------- section: tabs ----------
 const ICON: Record<string, string> = {
@@ -313,14 +203,14 @@ const ICON: Record<string, string> = {
 };
 const icon = (k: string) => `<svg viewBox="0 0 28 28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">${ICON[k] ?? ""}</svg>`;
 let tabSel = "instalments";
-$("tabs").innerHTML = desk.items.map((it) => `<button type="button" role="tab" data-item="${it.id}">${icon(it.icon)}<span>${esc(it.title)}</span></button>`).join("");
+$("tabs").innerHTML = desk.items.map((it) => `<button type="button" data-item="${it.id}">${icon(it.icon)}<span>${esc(it.title)}</span></button>`).join("");
 $("tabs").addEventListener("click", (e) => {
   const b = (e.target as HTMLElement).closest("button"); if (!b) return;
   tabSel = b.dataset.item!; renderPair(true);
 });
 function renderPair(animate = false) {
   const it = itemOf(tabSel)!;
-  for (const b of $("tabs").querySelectorAll("button")) b.setAttribute("aria-selected", String(b.dataset.item === tabSel));
+  for (const b of $("tabs").querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.item === tabSel));
   const left = it.chapter[0] ?? it.today;
   $("pair").innerHTML = `
     <div class="half"><h3>${left ? esc(pageLabel(P(left.passage))) : "No rule to change"}</h3>${left ? `<div class="clip" id="pairA"></div>` :
@@ -333,60 +223,12 @@ function renderPair(animate = false) {
   clip($("pairB"), it.feature[0].passage, it.feature[0].sentences, { animate });
 }
 
-// ---------- section: how many passages to paste ----------
-const keyed = desk.questions.filter((q) => q.item);
-function renderSlips() {
-  const k = st.k;
-  $("kOut").textContent = String(k);
-  let onPage = 0, withChange = 0, checked = 0;
-  $("slips").innerHTML = keyed.map((q) => {
-    const item = itemOf(q.item)!;
-    const r = pasted(ix, desk, q, k);
-    const viaCheck = r.top.some((h) => budgetCheck(desk, h.p).some((b) => b.item.id === item.id));
-    if (r.budgetHit) onPage++;
-    if (r.changeIn) withChange++;
-    if (r.changeIn || viaCheck) checked++;
-    const res = r.changeIn ? "Change pasted" : r.budgetHit ? "Right page, today's rule only" : "Budget page not pasted";
-    return `<div class="row ${r.changeIn ? "ok" : "miss"}"><span class="rq">${icon(item.icon)}${esc(q.chip)}</span><span class="stack">${r.pages.map(slip).join("")}</span>
-      <span class="res">${res}</span></div>`;
-  }).join("");
-  const n = keyed.length;
-  $("pasteLede").textContent = `Paste ${k} passage${k > 1 ? "s" : ""} and ${onPage} of ${n} questions get the budget page, but only ${withChange} of ${n} get the passage that states the change. With the budget check, ${checked} of ${n} do.`;
-}
-$("k").addEventListener("input", () => { st.k = Number($<HTMLInputElement>("k").value); renderSlips(); });
-
-// ---------- section: the error check ----------
-const report = runCheck(ix, desk, check);
-const LOOK: Record<Outcome, [string, string]> = { right: ["✓", "Right"], declined: ["–", "Declined, but the pages answer it"], wrong: ["✕", "Wrong"] };
-$("checkCall").textContent = { scale: "Scale", iterate: "Iterate", stop: "Stop" }[report.call];
-$("checkCall").className = `call ${report.call}`;
-$("nCheck").textContent = String(report.rows.length);
-$("checkRule").textContent = `${check.rule[report.call]} Here ${report.wrong} of ${report.rows.length} were.`;
-$("checkCounts").innerHTML = ([["right", report.citedRight, `of ${report.answerable} cited right`],
-  ["right", report.declinedRight, `of ${report.rows.length - report.answerable} rightly declined`],
-  ["declined", report.declined, "declined by mistake"], ["wrong", report.wrong, "wrong"]] as const)
-  .map(([o, n, t]) => `<span class="count ${o}"><b>${n}</b> ${t}</span>`).join("");
-$("checkTiles").innerHTML = report.rows.map((r, i) => `<button type="button" class="tile ${r.outcome}" data-i="${i}" aria-label="${esc(`${r.q} ${LOOK[r.outcome][1]}`)}">${LOOK[r.outcome][0]}</button>`).join("");
-function showRow(i: number) {
-  const r = report.rows[i];
-  for (const b of $("checkTiles").querySelectorAll("button")) b.setAttribute("aria-pressed", String(Number(b.dataset.i) === i));
-  $("checkRow").innerHTML = `<p class="ans">${esc(r.q)}</p>
-    <p><b class="tag ${r.outcome}">${LOOK[r.outcome][1]}</b> ${r.page === null ? "The desk declined." : `The desk cited p. ${r.page}: “${esc(r.text)}”`}</p>
-    <p class="meta">${r.right.length ? `Expected: ${r.right.map((x) => `p. ${x.page}, “${esc(x.has)}”`).join(" or ")}` : "Expected: decline. These pages do not answer it."}</p>`;
-}
-$("checkTiles").addEventListener("click", (e) => {
-  const b = (e.target as HTMLElement).closest("button"); if (b) showRow(Number(b.dataset.i));
-});
-showRow(Math.max(0, report.rows.findIndex((r) => r.outcome === "wrong")));
-
 // ---------- start ----------
-let lastW = 0;
+function layout(animate = false) { reserve(); renderDesk(animate); reserveRow(); renderRow(); renderPair(); }
+layout(!reduced);
+renderTyped();
+let lastW = $("sheet").clientWidth;
 new ResizeObserver(() => {
   const w = $("sheet").clientWidth;
-  if (w === lastW) return;
-  if (lastW) { render(false); renderPair(); }
-  lastW = w;
+  if (w !== lastW) { lastW = w; layout(); }
 }).observe($("sheet"));
-renderPair(); renderSlips();
-if (st.touring) tourStep();
-else { $("askText").textContent = st.q!.q; render(false); $("pause").textContent = "▶ Play tour"; }

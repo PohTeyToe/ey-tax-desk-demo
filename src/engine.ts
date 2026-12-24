@@ -192,10 +192,13 @@ export function decide(ix: Index, query: string): Verdict {
   return { kind: "cite", hit, sentence: bestSentence(ix, hit.p, query) };
 }
 
-/** Budget items for a cited sentence. When its passage touches several, lead with the one the question or the sentence names. */
+/** Budget items for a cited sentence. When its passage touches several, lead with one the question names,
+ *  then the one the sentence names first ("moving expenses ... against taxable scholarships" is about moving). */
 export function budgetFor(desk: Desk, query: string, p: Passage, cited: string): Match[] {
-  const near = (m: Match) => (m.item.terms.some((t) => uses(query, t)) ? 0 : m.item.terms.some((t) => uses(cited, t)) ? 1 : 2);
-  return budgetCheck(desk, p).sort((a, b) => near(a) - near(b));
+  const low = cited.toLowerCase();
+  const near = (m: Match) => (m.item.terms.some((t) => uses(query, t)) ? -1
+    : Math.min(...m.item.terms.map((t) => (uses(cited, t) ? low.indexOf(t) : Infinity))));
+  return budgetCheck(desk, p).map((m) => ({ m, at: near(m) })).sort((a, b) => (a.at === b.at ? 0 : a.at - b.at)).map((x) => x.m);
 }
 
 // ---------- a visitor's typed question ----------

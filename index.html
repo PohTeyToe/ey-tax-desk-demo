@@ -3,48 +3,56 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tax Desk · cites EY's 2026-27 tax guide, or declines</title>
-  <meta name="description" content="A desk that answers from EY Canada's public guide Managing your personal taxes 2026-27, checks the Budget 2026 pages, or declines." />
+  <title>Tax Desk by Abdallah Safi: quote EY's 2026-27 tax guide, or decline</title>
+  <meta name="description" content="Word search against Claude on the same 24 tax questions. Each has to quote EY Canada's public guide or decline. An unofficial work sample by Abdallah Safi." />
+  <meta name="author" content="Abdallah Safi" />
+  <link rel="canonical" href="https://ey-tax-desk-demo.vercel.app/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://ey-tax-desk-demo.vercel.app/" />
+  <meta property="og:title" content="Page 202 says $3,000. Page 12 says $7,500. Both are right." />
+  <meta property="og:description" content="Word search against Claude on EY Canada's public tax guide. Quote it or decline. An unofficial work sample by Abdallah Safi." />
+  <meta property="og:image" content="https://ey-tax-desk-demo.vercel.app/og.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Page 202 says $3,000. Page 12 says $7,500. Both are right. Tax Desk by Abdallah Safi, unofficial." />
+  <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='3' width='24' height='26' rx='3' fill='%23fff' stroke='%232e2e38' stroke-width='2'/%3E%3Crect x='8' y='12' width='16' height='5' fill='%23ffe600'/%3E%3C/svg%3E" />
 </head>
 <body>
   <a class="skip" href="#desk">Skip to the desk</a>
   <header class="top">
     <span class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="3" width="24" height="26" rx="3" fill="#fff" stroke="#2e2e38" stroke-width="2"/><rect x="8" y="12" width="16" height="5" fill="#ffe600"/><rect x="8" y="20" width="12" height="2" fill="#2e2e38"/></svg>Tax Desk</span>
-    <span class="top-note">An independent work sample. Not affiliated with EY.</span>
+    <span class="top-note">Unofficial. Not affiliated with EY.</span>
   </header>
 
   <main>
     <section class="hero">
       <div class="hero-copy">
-        <p class="kicker">From EY's <em>Managing your personal taxes 2026-27</em></p>
+        <p class="kicker">Built by <a href="https://github.com/PohTeyToe" target="_blank" rel="noopener">Abdallah Safi</a> as a work sample for EY's Forward Deployed Engineer role, Rapid Innovation Lab</p>
         <h1>Page 202 says <span class="hl">$3,000</span>. Page 12 says <span class="hl">$7,500</span>. Both are right.</h1>
-        <p class="sub sub-long">EY's instalment threshold is $3,000 today, and Budget 2026 proposes $7,500 from 2028. EY's own "Important note for users" (page 2, repeated on page 8) says the budget is not in the chapters. A search for instalments never lands on that note, so this desk checks the budget pages too.</p>
-        <p class="sub sub-short">EY's instalment threshold: $3,000 today, $7,500 proposed from 2028. EY notes on pages 2 and 8 that the budget is not in the chapters. A search for instalments never lands there.</p>
-        <p class="fine"><a id="srcLink" target="_blank" rel="noopener">EY's guide, pp. 2, 8, 12 and 202 ↗</a></p>
+        <p class="sub">In <a id="srcLink" target="_blank" rel="noopener">EY's 2026-27 tax guide</a>, one is today's instalment rule and the other is Budget 2026's proposal for 2028. A good answer needs both. I gave two systems the same 24 questions: quote the guide or decline.</p>
+        <div class="result" id="result">
+          <div class="sys"><b>Word search</b><span class="call stop">Stop</span>
+            <div class="cells" id="cellsWord" aria-hidden="true"></div>
+            <p id="sumWord">11 of 18 cited right, 5 of 6 rightly declined, <b>6 wrong</b></p></div>
+          <div class="sys"><b>Claude Opus 5.6</b><span class="call scale">Scale</span>
+            <div class="cells" id="cellsClaude" aria-hidden="true"></div>
+            <p id="sumClaude">16 of 18 cited right, 6 of 6 rightly declined, <b>0 wrong</b></p></div>
+          <p class="next"><b>Next step:</b> pilot Claude with tax staff on their own questions. A person checks every quote. No clients yet.</p>
+          <p class="fine">Claude: 3 saved runs, <span id="runDate">December 24, 2026</span>, same counts each time. The rule was set before the first run.</p>
+        </div>
       </div>
 
       <div class="desk" id="desk" aria-label="Tax desk">
-        <div class="askbar">
-          <span class="ask-label" aria-hidden="true">Q</span>
-          <div class="ask-text" id="askText" aria-live="polite"></div>
-          <button class="own-btn" id="ownBtn" type="button" aria-label="Ask your own question">✎ <span class="long">Ask your own</span><span class="short">Yours</span></button>
-        </div>
-        <form class="own" id="ownForm" hidden>
-          <label for="ownInput" class="sr">Your question</label>
-          <input id="ownInput" type="text" maxlength="160" autocomplete="off" placeholder="e.g. How much is the adoption credit?" />
-          <div class="own-hint">Not the right passage? Tap another. <label class="barlab">Cite only above <output id="barOut">40%</output> match <input id="bar" type="range" min="10" max="90" step="5" value="40" /></label></div>
-          <div class="sugs" id="sugs"></div>
-        </form>
+        <div class="askbar"><span class="ask-label" aria-hidden="true">Q</span><div class="ask-text" id="askText"></div></div>
         <div class="qchips" id="qchips" role="group" aria-label="Example questions"></div>
-
-        <div class="table">
+        <div class="table" id="table">
           <div class="sheetwrap">
             <figure class="sheet" id="sheet">
-              <div class="sheet-top"><figcaption id="sheetCap"></figcaption><div class="stamp" id="stamp" hidden></div></div>
+              <div class="sheet-top"><figcaption id="sheetCap"></figcaption><div class="stamp" id="stamp"></div></div>
               <div class="clip" id="clip"></div>
             </figure>
-            <aside class="sticky" id="sticky" aria-live="polite"></aside>
+            <aside class="sticky" id="sticky"></aside>
           </div>
           <div class="side">
             <div class="calendar" id="calendar" aria-hidden="true">
@@ -56,78 +64,65 @@
             <div class="answer" id="answer" aria-live="polite"></div>
           </div>
         </div>
-
         <div class="controls">
-          <div class="ctl" role="group" aria-label="Tax year">
-            <span class="ctl-lab">Your tax year</span>
-            <div class="seg" id="years"></div>
-          </div>
-          <div class="ctl" role="group" aria-label="How the desk reads">
-            <span class="ctl-lab">How it reads the guide</span>
-            <div class="seg" id="modes">
-              <button type="button" data-mode="search">Search only · top 3</button>
-              <button type="button" data-mode="desk">Search + budget check</button>
-            </div>
-          </div>
-          <button class="pause" id="pause" type="button">❚❚ Pause tour</button>
+          <div class="ctl" role="group" aria-label="Tax year"><span class="ctl-lab">Your tax year</span><div class="seg" id="years"></div></div>
+          <p class="saved-note">Claude picked the quote in a saved run. Your browser checks it is in the guide. Code adds the budget note.</p>
         </div>
       </div>
     </section>
 
+    <section class="band" id="checkSec">
+      <h2>Same question, both systems</h2>
+      <p class="lede">Tap a question. The top mark is the word search. The bottom mark is Claude.</p>
+      <div class="pairs" id="pairs" role="group" aria-label="The 24 questions"></div>
+      <div class="versus" id="versus" aria-live="polite"></div>
+      <p class="rule"><b>The rule:</b> <span id="ruleText"></span></p>
+      <p class="fine">Right means the cited sentence is on the expected page and holds the expected words. One person wrote the questions and both systems, so 24 is a start, not proof. The word search also picks the 8 passages Claude reads. It missed the one on holding shares for 24 months, so Claude declined.</p>
+    </section>
+
+    <section class="band alt" id="typeSec">
+      <h2>Type your own question</h2>
+      <p class="lede">This box is the word search, not Claude. This site calls no model. The search knows words, not meaning, so it shows a sentence only when every key word you typed is in it.</p>
+      <form id="ownForm">
+        <label for="ownInput" class="sr">Your question</label>
+        <input id="ownInput" type="text" autocomplete="off" value="How much is the adoption credit?" />
+      </form>
+      <div class="typed" id="typed" aria-live="polite"></div>
+      <p class="fine" id="typedRate">Tested on 48 new questions: 11 sentences shown, 3 of them wrong. It declined 24 that these pages do answer.</p>
+    </section>
+
     <section class="band" id="tabsSec">
-      <h2>Every Budget 2026 change, next to the rule it changes</h2>
-      <p class="lede">Each yellow tab is one item from pages 8 to 12. Open one to see both clauses in EY's words.</p>
+      <h2>Twelve Budget 2026 items, next to today's rule</h2>
+      <p class="lede">Each tab is one item from pages 8 to 12. Open one to see both clauses in EY's words.</p>
       <div class="book">
-        <div class="tabs" id="tabs" role="tablist" aria-label="Budget 2026 items"></div>
+        <div class="tabs" id="tabs" role="group" aria-label="Budget 2026 items"></div>
         <div class="pair" id="pair"></div>
       </div>
     </section>
 
-    <section class="band alt" id="pasteSec">
-      <h2>How many passages should a search paste?</h2>
-      <p class="lede" id="pasteLede"></p>
-      <label class="kslider">Passages pasted <output id="kOut">3</output><input id="k" type="range" min="1" max="8" value="3" /></label>
-      <div class="slips" id="slips"></div>
-      <p class="fine center">Counted by page; ×2 means two passages from it. Yellow: the budget page, which also restates today's rule. Blue: a chapter page with the rule. Word search, run live in your browser.</p>
-    </section>
-
-    <section class="band" id="checkSec">
-      <h2>Should this answer clients yet?</h2>
-      <p class="lede"><span id="nCheck">24</span> fixed questions, run just now in your browser. The questions, the right clauses and the rule were written before the first run.</p>
-      <div class="check">
-        <div class="verdict"><span class="call" id="checkCall"></span><p id="checkRule"></p></div>
-        <div>
-          <div class="counts" id="checkCounts"></div>
-          <div class="tiles" id="checkTiles" role="group" aria-label="Checked questions"></div>
-          <div class="check-row" id="checkRow" aria-live="polite"></div>
-        </div>
-      </div>
-      <p class="fine">Right means the cited sentence is on the expected page and holds the expected words. That is generous once: the wheelchair question passes on a line about vehicles. One person wrote the questions and the search, so this is a first check, not a benchmark.</p>
-    </section>
-
     <section class="band" id="howSec">
-      <h2>How the desk decides</h2>
-      <ol class="steps" id="steps">
-        <li><b>Search</b><span id="stepSearch"></span></li>
-        <li><b>Cite one sentence</b><span id="stepCite"></span></li>
-        <li><b>Check the budget pages</b><span>Twelve items, matched by their own words.</span></li>
-        <li><b>Pick the year</b><span>The chapter's rule, or the proposal once it starts.</span></li>
+      <h2>How an answer is made</h2>
+      <ol class="steps">
+        <li><b>Search finds 8 passages</b><span id="stepSearch"></span></li>
+        <li><b>Claude quotes or declines</b><span>It may use only those passages.</span></li>
+        <li><b>Code checks the quote</b><span>Words that are not in the passage are rejected.</span></li>
+        <li><b>Code checks the budget pages</b><span>Twelve items, matched by their own words.</span></li>
       </ol>
       <details class="more">
-        <summary>What is real, what is written for this page, and the limits</summary>
+        <summary>What is real, what is written by hand, and the limits</summary>
         <ul>
-          <li><b>Real:</b> every clause is EY's text from the public PDF, word for word. Passages with a fixed quote appear as cut-outs of EY's page; the rest are set in type. A build step fails if a fixed quote is not in the guide.</li>
-          <li><b>Real:</b> search, the budget check, the decline and the error check run in your browser. The tour uses the same search you do. No AI model, no server.</li>
-          <li><b>Written for this page:</b> the six example questions, their short answers and the check questions. Not checked by a tax professional. A short answer shows only when the search itself cites the clause it was written from.</li>
-          <li><b>Limits:</b> word search misses synonyms, so it declines some fair questions and cites the wrong sentence for others. It reads <span id="nPages">24</span> of the guide's pages and not EY Tax Alert 2026 No. 48. Budget items are proposals, not law.</li>
+          <li><b>Real:</b> every clause is EY's text from the public PDF. Claude's replies are saved as they came, with the <a href="https://github.com/PohTeyToe/ey-tax-desk-demo/blob/main/pipeline/prompt.md" target="_blank" rel="noopener">prompt</a>. The word search, quote check and budget check run in your browser.</li>
+          <li><b>Written by hand:</b> the questions, the expected clauses and the short answers per year. No tax professional checked them.</li>
+          <li><b>Limits:</b> it reads <span id="nPages">24</span> of 228 pages and not EY Tax Alert 2026 No. 48. The word search scores one wheelchair question right on a line about altering a vehicle. Budget items are proposals, not law.</li>
+          <li><b>Built with:</b> Claude Code.</li>
         </ul>
       </details>
     </section>
   </main>
 
   <footer class="foot">
-    <p>Excerpts: EY Canada, <a id="footSrc" target="_blank" rel="noopener"><em>Managing your personal taxes 2026-27: A Canadian perspective</em></a>, up to date as of November 5, 2026, shown with page numbers. Not tax advice. Not affiliated with or endorsed by EY.</p>
-    <p><a href="https://github.com/PohTeyToe/ey-tax-desk-demo" target="_blank" rel="noopener">Source on GitHub</a></p>
+    <p>Excerpts: EY Canada, <a id="footSrc" target="_blank" rel="noopener"><em>Managing your personal taxes 2026-27: A Canadian perspective</em></a>, up to date as of November 5, 2026, shown with page numbers. Not tax advice. Unofficial: not affiliated with or endorsed by EY.</p>
+    <p>Abdallah Safi · <a href="https://github.com/PohTeyToe/ey-tax-desk-demo" target="_blank" rel="noopener">Source on GitHub</a></p>
   </footer>
   <script type="module" src="/src/main.ts"></script>
 </body>
