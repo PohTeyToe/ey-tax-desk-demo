@@ -153,11 +153,11 @@ function renderRow() {
   for (const b of $("pairs").querySelectorAll("button")) b.setAttribute("aria-pressed", String(Number(b.dataset.i) === shownRow));
   $("versus").innerHTML = rowHtml(shownRow);
 }
-function reserveRow() {
-  const box = $("versus");
+/** Hold a box at the height of the tallest thing it will show. Whoever calls this draws the current one again after. */
+function hold(box: HTMLElement, draws: (() => void)[]) {
   let tallest = 0;
   box.style.minHeight = "0";
-  check.questions.forEach((_, i) => { box.innerHTML = rowHtml(i); tallest = Math.max(tallest, Math.ceil(box.getBoundingClientRect().height)); });
+  for (const draw of draws) { draw(); tallest = Math.max(tallest, Math.ceil(box.getBoundingClientRect().height)); }
   box.style.minHeight = `${tallest}px`;
 }
 $("pairs").addEventListener("click", (e) => {
@@ -168,22 +168,25 @@ $("pairs").addEventListener("click", (e) => {
 // ---------- your own question: word search only ----------
 const ownInput = $<HTMLInputElement>("ownInput");
 const list = (words: string[]) => words.slice(0, 8).map((w) => `<span>${esc(w.length > 24 ? w.slice(0, 24) + "…" : w)}</span>`).join("") + (words.length > 8 ? ` and ${words.length - 8} more` : "");
-function renderTyped() {
-  const q = ownInput.value.trim(), out = $("typed");
+/** The typed questions with the tallest results, of the 48 in tests/typed.json. The box holds room for them. */
+const TALLEST = ["What is a qualified farm property?", "How much is the home accessibility tax credit?", "When is the tax filing deadline?"];
+function renderTyped(asked = ownInput.value) {
+  const q = asked.trim(), out = $("typed");
   if (!q) { out.innerHTML = `<p class="ans small">Try a topic such as instalments, home office, scholarships or foreign property.</p>`; return; }
   const t = typed(ix, q);
   const near = t.near.map(({ p, sentence }) => `<li><b>${esc(pageLabel(p))}</b> ${esc(p.sentences[sentence])}</li>`);
   const words = (t.found.length ? `<p class="words yes">In ${t.match ? "this" : "the nearest"} sentence: ${list(t.found)}</p>` : "") + (t.missing.length ? `<p class="words no">Not in it: ${list(t.missing)}</p>` : "");
   if (t.match) {
-    out.innerHTML = `<p><span class="stamp match">Word match</span></p><ul class="near top">${near[0]}</ul>${words}
-      <p class="ans small">The words match. Nothing has checked that this answers you. Read the page.</p>`;
+    out.innerHTML = `<p><span class="stamp match">Words match, unchecked</span></p>
+      <p class="ans small">Word search only. About 1 in 4 sentences it shows is wrong. Claude is not live here.</p><ul class="near top">${near[0]}</ul>${words}
+      <p class="ans small">Nothing has checked that this answers you. Read the page.</p>`;
     return;
   }
   out.innerHTML = `<p><span class="stamp decline">Declined</span></p>
     <p class="ans small">${t.broad ? "That is too little to go on. Name a form, a credit or a date." : near.length ? "No single sentence holds all your key words." : "No passage uses these words."}</p>
     ${t.broad ? "" : words}${near.length && !t.broad ? `<details><summary>Nearest passages, not answers</summary><ul class="near">${near.join("")}</ul></details>` : ""}`;
 }
-ownInput.addEventListener("input", renderTyped);
+ownInput.addEventListener("input", () => renderTyped());
 $("ownForm").addEventListener("submit", (e) => e.preventDefault());
 
 // ---------- section: tabs ----------
@@ -208,8 +211,8 @@ $("tabs").addEventListener("click", (e) => {
   const b = (e.target as HTMLElement).closest("button"); if (!b) return;
   tabSel = b.dataset.item!; renderPair(true);
 });
-function renderPair(animate = false) {
-  const it = itemOf(tabSel)!;
+function renderPair(animate = false, id = tabSel) {
+  const it = itemOf(id)!;
   for (const b of $("tabs").querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.item === tabSel));
   const left = it.chapter[0] ?? it.today;
   $("pair").innerHTML = `
@@ -224,9 +227,13 @@ function renderPair(animate = false) {
 }
 
 // ---------- start ----------
-function layout(animate = false) { reserve(); renderDesk(animate); reserveRow(); renderRow(); renderPair(); }
+function layout(animate = false) {
+  reserve(); renderDesk(animate);
+  hold($("versus"), check.questions.map((_, i) => () => { $("versus").innerHTML = rowHtml(i); })); renderRow();
+  hold($("typed"), TALLEST.map((q) => () => renderTyped(q))); renderTyped();
+  hold($("pair"), desk.items.map((it) => () => renderPair(false, it.id))); renderPair();
+}
 layout(!reduced);
-renderTyped();
 let lastW = $("sheet").clientWidth;
 new ResizeObserver(() => {
   const w = $("sheet").clientWidth;

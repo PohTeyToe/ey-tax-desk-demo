@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { bestSentence, budgetCheck, budgetFor, buildIndex, decide, isPointer, judge, proposalFor, readSaved, ruleFor, score, search, strictest, tokens, typed, wordSearch } from "../src/engine.ts";
+import { fresh, typedCounts } from "./typed.ts";
 
 const read = (f: string) => JSON.parse(readFileSync(new URL(`../public/data/${f}`, import.meta.url), "utf8"));
 const corpus = read("corpus.json"), desk = read("desk.json"), clips = read("clips.json"), check = read("check.json"), saved = read("claude.json");
@@ -165,16 +166,13 @@ test("typed questions the reviewer saw answered wrongly are declined", () => {
 });
 
 test("48 fresh typed questions: the error rate the page and README state", () => {
-  const fresh = JSON.parse(readFileSync(new URL("typed.json", import.meta.url), "utf8"));
-  const n = { shown: 0, wrong: 0, missed: 0 };
-  for (const { q, right } of fresh) {
-    const t = typed(ix, q), h = t.near[0];
-    const o = judge(right, t.match ? { kind: "cite", p: h.p, sentences: [h.sentence], quote: "" } : { kind: "decline", why: "" });
-    if (t.match) n.shown++;
-    if (o === "wrong") n.wrong++;
-    if (o === "declined") n.missed++;
-  }
-  assert.equal(fresh.length, 48);
-  assert.deepEqual(n, { shown: 11, wrong: 3, missed: 24 });
-  assert.ok(html.includes(`Tested on ${fresh.length} new questions: ${n.shown} sentences shown, ${n.wrong} of them wrong. It declined ${n.missed} that these pages do answer.`));
+  const n = typedCounts();
+  assert.deepEqual(n, { asked: 48, shown: 11, wrong: 3, missed: 24 });
+  assert.ok(html.includes(`Tested on ${n.asked} new questions: ${n.shown} sentences shown, ${n.wrong} of them wrong. It declined ${n.missed} that these pages do answer.`));
+});
+
+test("the older, looser bar gets as many of the 48 wrong as the README says", () => {
+  const wrong = fresh.filter(({ q, right }) => judge(right, wordSearch(ix, q)) === "wrong").length;
+  assert.equal(wrong, 21);
+  assert.ok(readFileSync(new URL("../README.md", import.meta.url), "utf8").includes(`the older, looser bar gets ${wrong} of ${fresh.length} wrong`));
 });

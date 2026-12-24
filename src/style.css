@@ -23,8 +23,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .hero { display: grid; grid-template-columns: minmax(300px, 420px) 1fr; gap: clamp(20px, 3vw, 44px);
   padding: 8px clamp(16px, 4vw, 48px) 40px; max-width: 1400px; margin: 0 auto; align-items: start; }
 .kicker { margin: 18px 0 10px; font-size: 14px; color: var(--ink2); }
-h1 { font-size: clamp(30px, 3.4vw, 46px); line-height: 1.08; margin: 0 0 14px; font-weight: 850; letter-spacing: -.5px; }
-.hl { background: linear-gradient(transparent 52%, var(--yellow) 52%, var(--yellow) 92%, transparent 92%); padding: 0 2px; }
+.hero-copy { container-type: inline-size; }
+/* One sentence per line. 8cqi is the largest size at which the longest one fits its column in a wide fallback font. */
+h1 { font-size: min(46px, 8cqi); line-height: 1.12; margin: 0 0 14px; font-weight: 850; letter-spacing: -.5px; }
+h1 span { display: block; }
+.hl { font-weight: inherit; background: linear-gradient(transparent 52%, var(--yellow) 52%, var(--yellow) 92%, transparent 92%); padding: 0 2px; }
 .sub { font-size: 16.5px; margin: 0; color: #3b3b46; }
 .desk { background:
     repeating-linear-gradient(92deg, transparent 0 46px, rgba(160, 120, 60, .05) 46px 48px, transparent 48px 120px),
@@ -121,7 +124,7 @@ h2 { font-size: clamp(22px, 2.4vw, 30px); margin: 0 0 6px; letter-spacing: -.3px
 .tabs button:hover { transform: translateY(-2px); }
 .tabs button svg { width: 18px; height: 18px; }
 .tabs button[aria-selected=true] { background: var(--yellow); box-shadow: 0 0 0 2px var(--ink); }
-.pair { display: grid; grid-template-columns: 1fr 34px 1fr; gap: 10px; align-items: start; }
+.pair { display: grid; grid-template-columns: 1fr 34px 1fr; gap: 10px; align-items: start; align-content: start; }
 .half { background: #fff; border-radius: 10px; padding: 10px; border: 1px solid var(--line); min-width: 0; }
 .half.y { border-color: #e9d300; box-shadow: 0 0 0 3px rgba(255,230,0,.35); }
 .half h3 { font-size: 13px; margin: 0 0 8px; text-transform: uppercase; letter-spacing: .6px; color: var(--ink2); }
@@ -194,13 +197,13 @@ i.right { background: var(--green); } i.wrong { background: var(--coral); } i.de
   .cal-year { font-size: 30px; }
   .calendar .rings { gap: 40px; }
   .sticky.show { width: 92%; }
-  h1 { font-size: 27px; margin-bottom: 8px; }
+  h1 { font-size: min(27px, 8cqi); margin-bottom: 8px; }
   .sub { font-size: 15px; }
   .kicker { font-size: 13px; margin: 0 0 6px; }
   .top { padding-top: 10px; padding-bottom: 6px; }
   .hero { gap: 18px; }
-  .qchips { flex-wrap: nowrap; overflow-x: auto; margin: 10px -4px 12px; padding: 0 4px 4px; scrollbar-width: none; }
-  .qchips button { flex: none; }
+  .qchips { margin: 10px 0 12px; }
+  .qchips button { min-height: 44px; }
   .ask-text { font-size: 14.5px; min-height: 64px; display: grid; align-items: center; }
   .stamp { font-size: 13px; }
   .pair, .vs { grid-template-columns: 1fr; }

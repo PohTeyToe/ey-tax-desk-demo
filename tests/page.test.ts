@@ -2,6 +2,7 @@
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
 import { closeServer, openPage, sleep } from "./page.ts";
+import { typedCounts } from "./typed.ts";
 
 after(closeServer);
 
@@ -9,13 +10,25 @@ test("a typed result is never called cited or given a match score", async () => 
   const page = await openPage();
   for (const q of ["How much is the adoption credit?", "Do I have to pay tax instalments?", "What is the tax filing deadline for 2027?", "zzzz", "Où déclarer ça?", "🎉"]) {
     page.type(q);
-    assert.match(page.text("typed"), /^(Word match|Declined)/, q);
+    assert.match(page.text("typed"), /^(Words match, unchecked|Declined)/, q);
     assert.doesNotMatch(page.text("typed"), /cited|\d%/i, q);
   }
   page.type("How much is the adoption credit?");
-  assert.match(page.text("typed"), /^Word match.*Nothing has checked that this answers you/);
+  assert.match(page.text("typed"), /^Words match, unchecked.*Nothing has checked that this answers you/);
   assert.match(page.text("typeSec"), /not Claude\. This site calls no model/);
   assert.deepEqual(page.errors, []);
+  page.close();
+});
+
+test("a sentence that only shares the question's words is never presented as an answer", async () => {
+  const page = await openPage();
+  page.type("When is the tax filing deadline?");   // finds the notice of objection deadline on page 12, which is wrong
+  const { shown, wrong } = typedCounts();
+  const box = page.$("typed"), at = page.text("typed");
+  assert.match(at, new RegExp(`^Words match, unchecked Word search only\\. About 1 in ${Math.round(shown / wrong)} sentences it shows is wrong\\. Claude is not live here\\..*notice of objection.*Nothing has checked that this answers you`));
+  assert.equal(box.querySelector(".stamp")!.className, "stamp match");
+  assert.doesNotMatch(at.replace("Nothing has checked that this answers you", ""), /answer|cited|quote checked|scale/i);
+  assert.equal(page.text("typeSec").startsWith("Try the word search I stopped"), true);
   page.close();
 });
 

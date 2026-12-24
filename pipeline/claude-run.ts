@@ -3,7 +3,7 @@
 // Usage: node pipeline/claude-run.ts [runs]      (needs a signed-in Claude Code CLI; no API key)
 // Writes public/data/claude.json. The site only reads that file. It never calls a model.
 //
-// Fixed before the first run:
+// Fixed before Claude's first run:
 // - pipeline/check.json (questions, expected clauses, rule) is used unchanged.
 // - Claude sees the word search's top 8 passages. It never sees the expected clause.
 // - Each question is its own call, with no tools, no settings files and no memory of the others.

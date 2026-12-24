@@ -269,7 +269,7 @@ export const wordSearch = (ix: Index, q: string): Reply => {
 };
 
 // ---------- the second system: Claude over the same search's passages, saved runs only ----------
-/** How many passages Claude is given. Set before the first run, to the 8 the search already ranks. */
+/** How many passages Claude is given. Set before Claude's first run, to the 8 the search already ranks. */
 export const SHOWN = 8;
 export type SavedAnswer = { q: string; shown: string[]; raw: string };
 export type Saved = {

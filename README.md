@@ -4,7 +4,7 @@ Two systems answer the same 24 tax questions from EY Canada's public guide *Mana
 
 Live: https://ey-tax-desk-demo.vercel.app
 
-Built by Abdallah Safi ([PohTeyToe](https://github.com/PohTeyToe)) as a work sample for EY Canada's Forward Deployed Engineer role, Rapid Innovation Lab. Unofficial. Not affiliated with or endorsed by EY.
+Built by Abdallah Safi ([PohTeyToe](https://github.com/PohTeyToe), [LinkedIn](https://www.linkedin.com/in/abdallah-safi)) as a work sample for EY Canada's Forward Deployed Engineer role, Rapid Innovation Lab. Unofficial. Not affiliated with or endorsed by EY.
 
 ## The result
 
@@ -15,9 +15,9 @@ Built by Abdallah Safi ([PohTeyToe](https://github.com/PohTeyToe)) as a work sam
 | Claude Opus 5.6, run 2 | 16 of 18 | 6 of 6 | 2 | 0 | **Scale** |
 | Claude Opus 5.6, run 3 | 16 of 18 | 6 of 6 | 2 | 0 | **Scale** |
 
-The rule: scale if no answer is wrong and at least 80% of the answerable questions are cited right. Stop if more than 1 in 5 answers are wrong. Iterate in between.
+The rule: scale if no answer is wrong and at least 80% of the answerable questions are cited right. Stop if more than 1 in 5 answers are wrong. Iterate in between. The rule was set before Claude's first run.
 
-**Next step:** a pilot with tax staff on their own questions, with a person checking every quote. Not clients yet.
+**Scale here means one step:** a pilot with tax staff on their own questions, with a person checking every quote. Not clients yet.
 
 Claude's two mistaken declines:
 
@@ -45,9 +45,9 @@ Budget 2026 was tabled on November 5, 2026, close to the guide's deadline. EY's 
 
 `pipeline/extract.py` searched the chapters (pages 13 to 209) for phrases such as "2026 federal budget" and "Budget 2026" and found none. That is a search for the phrase, not for each measure. One measure is in the chapters by name: the Productivity Mega Deduction, on pages 42, 43 and 56, as draft legislation from September 2026.
 
-## The "type your own question" box
+## The "Try the word search I stopped" box
 
-This is the word search, not Claude. It shows a sentence only when that one sentence holds every key word typed, and labels it "Word match". Otherwise it declines.
+This is the word search, not Claude. It shows a sentence only when that one sentence holds every key word typed, and stamps it "Words match, unchecked". Otherwise it declines.
 
 `tests/typed.json` has 48 questions written after that rule was fixed and before they were run. Measured once, with no change to the rule since:
 
@@ -58,7 +58,7 @@ This is the word search, not Claude. It shows a sentence only when that one sent
 | Rightly declined | 13 |
 | Declined, but the pages answer it | 24 |
 
-So 3 of 48 were wrong, or 3 of the 11 sentences shown. The same search with the older, looser bar gets 21 of 48 wrong. The price is that it declines most fair questions.
+So 3 of 48 were wrong, or 3 of the 11 sentences shown. That is about 1 in 4, the rate the page states. The same search with the older, looser bar gets 21 of 48 wrong. The price is that it declines most fair questions.
 
 ## What is real and what is written by hand
 

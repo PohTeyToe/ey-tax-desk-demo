@@ -3,10 +3,12 @@
 //   node tests/browser.mjs https://ey-tax-desk-demo.vercel.app chromium      (another address, one browser)
 // SHOTS=/some/folder saves a screenshot of each.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import * as playwright from "playwright";
 
 const url = process.argv[2] ?? "http://localhost:4173";
 const engines = process.argv[3]?.split(",") ?? ["chromium", "firefox", "webkit"];
+const TYPED = JSON.parse(readFileSync(new URL("typed.json", import.meta.url), "utf8")).map((x) => x.q);
 const WIDTHS = [[1440, 900], [390, 844]];
 
 async function visit(engine, browser, [width, height]) {
@@ -38,7 +40,7 @@ async function visit(engine, browser, [width, height]) {
   const still = async (id, was, why) => assert.ok(Math.abs(await top(id) - was) < 1, `${where}: ${why}`);
 
   // Choosing any example, year or checked question leaves the next section where it was.
-  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${engine}-${width}-full.png`, fullPage: true });
+  if (process.env.SHOTS) for (const fullPage of [true, false]) await page.screenshot({ path: `${process.env.SHOTS}/${engine}-${width}-${fullPage ? "full" : "top"}.png`, fullPage });
   for (const chip of await page.locator("#qchips button").all()) {
     await chip.click();
     for (const y of await page.locator("#years button").all()) {
@@ -52,10 +54,33 @@ async function visit(engine, browser, [width, height]) {
     await still("typeSec", before[1], "the comparison changed height");
   }
 
-  // Typed questions.
+  // Every budget tab and all 48 typed questions leave the next section where it was.
+  const how = await top("howSec"), tabs = await top("tabsSec");
+  for (const b of await page.locator("#tabs button").all()) {
+    await b.click();
+    await still("howSec", how, `the budget tab "${await b.innerText()}" moved the next section`);
+  }
   const input = page.locator("#ownInput");
+  for (const q of [...TYPED, "", "tax", "zzzz"]) {
+    await input.fill(q);
+    await still("tabsSec", tabs, `the typed question "${q}" moved the next section`);
+  }
+
+  // The headline breaks only between sentences. On a phone every example chip is on screen and easy to tap.
+  assert.deepEqual(await page.locator("h1 > span").evaluateAll((els) => els.map((e) => Math.round(e.offsetHeight / parseFloat(getComputedStyle(e).lineHeight)))), [1, 1, 1], `${where}: headline`);
+  const chips = await page.locator("#qchips button").evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => [r.left, r.right, r.height]));
+  assert.equal(chips.length, 6);
+  for (const [l, r, h] of chips) assert.ok(l >= 0 && r <= width && (width > 720 || h >= 44), `${where}: chip ${l} to ${r}, ${h} tall`);
+  assert.equal(await page.locator('a[href="https://www.linkedin.com/in/abdallah-safi"]').count(), 2);
+
+  // The reviewer's question: the words match, the sentence is wrong, and the page says so before showing it.
+  await input.fill("When is the tax filing deadline?");
+  assert.match(await text("#typed"), /^words match, unchecked\s+Word search only\. About 1 in 4 sentences it shows is wrong\. Claude is not live here\.\s[^]*notice of objection/i, `${where}: deadline`);
+  if (process.env.SHOTS) for (const id of ["typeSec", "tabsSec", "desk"]) await page.locator(`#${id}`).screenshot({ path: `${process.env.SHOTS}/${engine}-${width}-${id}.png` });
+
+  // Typed questions.
   for (const [q, want] of [["What is the tax filing deadline for 2027?", "declined"], ["How much child care can I deduct for a 5 year old?", "declined"],
-    ["How much is the adoption credit?", "word match"], ["zzzz 🎉", "declined"]]) {
+    ["How much is the adoption credit?", "words match, unchecked"], ["zzzz 🎉", "declined"]]) {
     await input.fill(q);
     assert.equal((await text("#typed .stamp")).toLowerCase(), want, `${where}: ${q}`);
     assert.doesNotMatch(await text("#typed"), /cited|100%/i);
