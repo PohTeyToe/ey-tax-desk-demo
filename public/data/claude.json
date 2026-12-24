@@ -1,0 +1,1254 @@
+{
+ "model": "claude-opus-5-6",
+ "effort": "high",
+ "cli": "2.1.357 (Claude Code)",
+ "date": "2026-12-24",
+ "prompt": "You answer questions about Canadian personal tax for a tax desk. Use only the passages in the message. They come from EY Canada's public guide \"Managing your personal taxes 2026-27\". Do not use anything else you know.\n\nDo one of two things.\n\n1. Quote. If a sentence in one passage answers the question, copy that sentence, or the part of it that answers, exactly as written. Change nothing. Do not join words from different places.\n2. Decline. If no passage answers the question, decline. A passage on the same topic that does not answer the question is not enough.\n\nPages 8 to 12 hold Budget 2026 proposals. They are not law yet. Quote the rule in force today unless the question asks about the budget. A later step adds the budget change.\n\nReply with one JSON object and nothing else:\n{\"passage\": \"<passage id>\", \"quote\": \"<exact words>\"}\nor\n{\"decline\": \"<one short reason>\"}\n",
+ "runs": [
+  {
+   "started": "2026-12-24T12:56:38.802Z",
+   "check": [
+    {
+     "q": "How much can I deduct for daycare for my 4-year-old?",
+     "shown": [
+      "p10-9",
+      "p10-10",
+      "p101-5",
+      "p10-11",
+      "p72-14",
+      "p72-2",
+      "p73-8",
+      "p181-11"
+     ],
+     "raw": "{\"passage\": \"p101-5\", \"quote\": \"The deduction limit is $8,000 for each child under the age of seven at the end of the year, and $5,000 for those aged seven to 16, inclusive.\"}"
+    },
+    {
+     "q": "What is the most I can claim for adopting a child this year?",
+     "shown": [
+      "p101-9",
+      "p10-13",
+      "p101-14",
+      "p101-8",
+      "p34-8",
+      "p101-16",
+      "p34-15",
+      "p72-3"
+     ],
+     "raw": "{\"passage\": \"p101-8\", \"quote\": \"A non-refundable tax credit is available for eligible adoption expenses, up to a maximum of $19,972 per completed adoption, as indexed for 2026, of a child under the age of 18.\"}"
+    },
+    {
+     "q": "How much is the first-time home buyers' tax credit?",
+     "shown": [
+      "p113-6",
+      "p113-10",
+      "p113-7",
+      "p207-7",
+      "p113-12",
+      "p10-12",
+      "p126-12",
+      "p113-11"
+     ],
+     "raw": "{\"passage\": \"p113-6\", \"quote\": \"First-time home buyers who acquire a qualifying home are entitled to a one-time non-refundable federal tax credit of up to $1,400 (for 2026).\"}"
+    },
+    {
+     "q": "What dates are quarterly instalments due?",
+     "shown": [
+      "p203-8",
+      "p12-4",
+      "p202-9",
+      "p11-13",
+      "p203-7",
+      "p203-2",
+      "p202-7",
+      "p181-16"
+     ],
+     "raw": "{\"passage\": \"p202-9\", \"quote\": \"If you’re required to make quarterly instalment payments, you must remit them by March 15, June 15, September 15 and December 15.\"}"
+    },
+    {
+     "q": "What interest rate does the CRA charge on late instalments?",
+     "shown": [
+      "p203-8",
+      "p203-7",
+      "p203-9",
+      "p203-5",
+      "p203-10",
+      "p203-2",
+      "p202-10",
+      "p202-2"
+     ],
+     "raw": "{\"passage\": \"p203-7\", \"quote\": \"The federal prescribed rate for the first, second, third and fourth calendar quarters of 2026 was 7%.\"}"
+    },
+    {
+     "q": "Can I deduct rent for my home office?",
+     "shown": [
+      "p72-8",
+      "p72-10",
+      "p72-1",
+      "p72-9",
+      "p72-3",
+      "p181-1",
+      "p43-6",
+      "p181-5"
+     ],
+     "raw": "{\"passage\": \"p72-8\", \"quote\": \"If you have a home office in a rented house or apartment, you may also claim a proportionate share of rent relating to your home office.\"}"
+    },
+    {
+     "q": "How much of a car lease can I deduct each month?",
+     "shown": [
+      "p72-14",
+      "p10-10",
+      "p72-9",
+      "p72-15",
+      "p101-5",
+      "p72-1",
+      "p73-8",
+      "p133-1"
+     ],
+     "raw": "{\"passage\": \"p72-14\", \"quote\": \"If you lease your car, you can generally deduct lease costs of up to $1,100 per month for new vehicle leases entered into on or after January 1, 2025, plus GST/HST and PST.\"}"
+    },
+    {
+     "q": "Which form does my employer sign so I can claim job expenses?",
+     "shown": [
+      "p73-1",
+      "p73-2",
+      "p202-3",
+      "p11-2",
+      "p11-1",
+      "p192-15",
+      "p11-9",
+      "p101-16"
+     ],
+     "raw": "{\"passage\": \"p73-1\", \"quote\": \"To claim these employment-related costs, complete Form T2200, Declaration of Conditions of Employment (and Form TP-64.3-V, General Employment Conditions, for Québec tax purposes).\"}"
+    },
+    {
+     "q": "How far must a tradesperson relocate to claim the labour mobility deduction?",
+     "shown": [
+      "p73-4",
+      "p10-11",
+      "p73-3",
+      "p73-8",
+      "p73-7",
+      "p43-5",
+      "p10-9",
+      "p119-15"
+     ],
+     "raw": "{\"passage\": \"p73-4\", \"quote\": \"Generally speaking, for 2026 and later taxation years, you can claim the Labour Mobility Deduction for Tradespeople if you temporarily relocate at least 120 km away from your ordinary residence in Canada to carry out employment duties at a worksite.\"}"
+    },
+    {
+     "q": "Are student loans taxable income?",
+     "shown": [
+      "p118-12",
+      "p119-14",
+      "p119-10",
+      "p118-13",
+      "p119-9",
+      "p118-14",
+      "p119-8",
+      "p119-6"
+     ],
+     "raw": "{\"passage\": \"p118-12\", \"quote\": \"Student loans are not included in taxable income upon receipt, and repayment of the principal is not deductible for tax purposes.\"}"
+    },
+    {
+     "q": "Is a scholarship taxed for a full-time student?",
+     "shown": [
+      "p118-10",
+      "p119-3",
+      "p118-2",
+      "p11-2",
+      "p11-1",
+      "p119-11",
+      "p119-13",
+      "p118-12"
+     ],
+     "raw": "{\"passage\": \"p118-10\", \"quote\": \"A full-time post-secondary award provided to a qualifying student is fully exempt if the student is enrolled in a program on a full-time basis for the current and the immediately prior or following year, and elementary and secondary school program awards are fully exempt.\"}"
+    },
+    {
+     "q": "What withholding tax applies if I rent my US vacation home to tenants?",
+     "shown": [
+      "p181-1",
+      "p181-2",
+      "p181-3",
+      "p181-5",
+      "p181-11",
+      "p202-4",
+      "p181-14",
+      "p72-8"
+     ],
+     "raw": "{\"passage\": \"p181-2\", \"quote\": \"the gross rents are subject to a flat 30% US tax, which the tenant or withholding agent (e.g., property manager) is required to withhold and remit to the IRS.\"}"
+    },
+    {
+     "q": "Does Florida charge state income tax?",
+     "shown": [
+      "p181-12",
+      "p181-3",
+      "p118-1",
+      "p181-11",
+      "p203-5",
+      "p203-8",
+      "p203-10",
+      "p203-9"
+     ],
+     "raw": "{\"passage\": \"p181-12\", \"quote\": \"There are a number of states, such as Florida and Texas, that do not impose state income tax.\"}"
+    },
+    {
+     "q": "Can I claim a wheelchair as a medical expense?",
+     "shown": [
+      "p133-5",
+      "p133-8",
+      "p133-15",
+      "p133-1",
+      "p9-13",
+      "p9-12",
+      "p126-22",
+      "p113-12"
+     ],
+     "raw": "{\"decline\": \"The passages cover vehicle alterations for wheelchair transport and scooters or walking aids used instead of a wheelchair, but none says whether a wheelchair itself can be claimed.\"}"
+    },
+    {
+     "q": "How long do I have to object to my tax assessment?",
+     "shown": [
+      "p12-7",
+      "p12-9",
+      "p12-8",
+      "p207-38",
+      "p35-2",
+      "p202-9",
+      "p181-2",
+      "p43-7"
+     ],
+     "raw": "{\"passage\": \"p12-7\", \"quote\": \"Currently, the deadline applicable to an individual to file a notice of objection to an income tax assessment is the later of 90 days after the notice of assessment is sent and one year after the T1 return filing due date for the taxation year being assessed.\"}"
+    },
+    {
+     "q": "How much is the budget's flat amount for a service dog?",
+     "shown": [
+      "p10-4",
+      "p10-8",
+      "p10-7",
+      "p118-1",
+      "p207-46",
+      "p72-13",
+      "p207-1",
+      "p181-2"
+     ],
+     "raw": "{\"passage\": \"p10-4\", \"quote\": \"$2,000 for expenses incurred in relation to a service dog.\"}"
+    },
+    {
+     "q": "Can a trust claim the capital gains exemption?",
+     "shown": [
+      "p34-7",
+      "p35-1",
+      "p35-2",
+      "p33-12",
+      "p34-8",
+      "p34-3",
+      "p33-16",
+      "p33-14"
+     ],
+     "raw": "{\"passage\": \"p34-7\", \"quote\": \"Corporations, partnerships or trusts cannot claim the capital gains exemption.\"}"
+    },
+    {
+     "q": "How long must I hold small business shares before claiming the capital gains exemption?",
+     "shown": [
+      "p35-6",
+      "p35-2",
+      "p9-4",
+      "p35-10",
+      "p33-6",
+      "p8-8",
+      "p34-8",
+      "p34-3"
+     ],
+     "raw": "{\"decline\": \"No passage states a holding period for small business shares to qualify for the capital gains exemption.\"}"
+    },
+    {
+     "q": "What is the TFSA contribution limit?",
+     "shown": [
+      "p113-10",
+      "p192-16",
+      "p207-16",
+      "p192-5",
+      "p119-7",
+      "p192-15",
+      "p56-5",
+      "p133-6"
+     ],
+     "raw": "{\"decline\": \"No passage states the TFSA contribution limit; the closest passages cover FHSA and RRSP contribution room only.\"}"
+    },
+    {
+     "q": "What is the GST rate on restaurant meals?",
+     "shown": [
+      "p207-40",
+      "p203-7",
+      "p43-11",
+      "p72-2",
+      "p207-21",
+      "p119-7",
+      "p72-13",
+      "p72-14"
+     ],
+     "raw": "{\"decline\": \"No passage states the GST rate on restaurant meals; the passages mention GST/HST only in connection with car costs, credits and account services.\"}"
+    },
+    {
+     "q": "How much CPP will I get at 65?",
+     "shown": [
+      "p207-42"
+     ],
+     "raw": "{\"decline\": \"The passage only mentions requesting a CPP or EI ruling through My Account; it does not state CPP benefit amounts at 65.\"}"
+    },
+    {
+     "q": "Can I write off my dog's vet bills?",
+     "shown": [
+      "p10-4",
+      "p58-11",
+      "p118-7"
+     ],
+     "raw": "{\"decline\": \"No passage addresses vet bills for a pet dog; the only related one is a Budget 2026 proposal fragment about service dog expenses, which does not state the current rule.\"}"
+    },
+    {
+     "q": "What is the corporate tax rate in Ontario?",
+     "shown": [
+      "p126-10",
+      "p203-7",
+      "p43-11",
+      "p58-3",
+      "p34-18",
+      "p43-2",
+      "p8-10",
+      "p8-8"
+     ],
+     "raw": "{\"decline\": \"None of the passages state Ontario's corporate tax rate.\"}"
+    },
+    {
+     "q": "Do I pay tax on bitcoin?",
+     "shown": [
+      "p119-9",
+      "p119-8",
+      "p58-7",
+      "p203-5",
+      "p203-10",
+      "p119-15",
+      "p202-7",
+      "p11-12"
+     ],
+     "raw": "{\"decline\": \"No passage addresses the tax treatment of bitcoin or other cryptocurrency.\"}"
+    }
+   ],
+   "examples": [
+    {
+     "q": "I'll owe about $5,000 when I file. Do I have to pay tax instalments?",
+     "shown": [
+      "p202-7",
+      "p12-1",
+      "p207-37",
+      "p11-12",
+      "p203-2",
+      "p203-5",
+      "p203-10",
+      "p203-8"
+     ],
+     "raw": "{\"passage\": \"p202-7\", \"quote\": \"If the difference between your federal tax payable and amounts withheld at source is greater than $3,000 (for residents of Québec, $1,800) in both the current year and either of the two preceding years, you are required to pay quarterly income tax instalments.\"}"
+    },
+    {
+     "q": "I'm self-employed. When is my return due, and when do I have to pay?",
+     "shown": [
+      "p11-12",
+      "p58-7",
+      "p11-13",
+      "p181-16",
+      "p35-7",
+      "p181-11",
+      "p203-8",
+      "p203-5"
+     ],
+     "raw": "{\"passage\": \"p11-12\", \"quote\": \"However, if a self-employed individual has a balance owing for the taxation year, it must be paid on or before April 30 of the following year, even though the T1 return is not due until June 15.\"}"
+    },
+    {
+     "q": "I rent out a Florida condo that cost $150,000. Do I have to file Form T1135?",
+     "shown": [
+      "p11-9",
+      "p11-7",
+      "p181-16",
+      "p192-3",
+      "p202-3",
+      "p192-5",
+      "p192-6",
+      "p207-40"
+     ],
+     "raw": "{\"passage\": \"p181-16\", \"quote\": \"If the property is primarily used to earn rental income rather than for personal use, and its cost together with the cost of any other foreign property or properties exceeds CDN$100,000 at any time in the year, Form T1135 must be filed in Canada to report the gross rental income, cost basis and location of the property on an annual basis.\"}"
+    },
+    {
+     "q": "I support my infirm father. Will the caregiver credit pay me if I owe no tax?",
+     "shown": [
+      "p126-1",
+      "p9-8",
+      "p126-10",
+      "p202-7",
+      "p12-1",
+      "p207-37",
+      "p11-12",
+      "p126-11"
+     ],
+     "raw": "{\"passage\": \"p126-1\", \"quote\": \"Effective for 2017 and subsequent years, the Canada caregiver credit replaced the infirm dependant tax credit, the caregiver tax credit and the family caregiver tax credit with a new non-refundable credit.\"}"
+    },
+    {
+     "q": "I moved 300 km to start university. Can I deduct my moving costs?",
+     "shown": [
+      "p119-3",
+      "p10-9",
+      "p119-13",
+      "p133-6",
+      "p119-4",
+      "p73-4",
+      "p192-13",
+      "p118-11"
+     ],
+     "raw": "{\"passage\": \"p119-3\", \"quote\": \"Eligible moving expenses may be deductible by full-time students attending a post-secondary institution against taxable scholarships, bursaries, certain prizes, and research grants.\"}"
+    },
+    {
+     "q": "Can I deduct my gym membership?",
+     "shown": [
+      "p72-1",
+      "p10-9",
+      "p34-10",
+      "p118-11",
+      "p34-15",
+      "p10-10",
+      "p10-8",
+      "p56-10"
+     ],
+     "raw": "{\"decline\": \"No passage addresses gym or fitness memberships; the employee deductions passage lists only professional membership or union dues and does not mention gym fees.\"}"
+    }
+   ]
+  },
+  {
+   "started": "2026-12-24T12:56:45.404Z",
+   "check": [
+    {
+     "q": "How much can I deduct for daycare for my 4-year-old?",
+     "shown": [
+      "p10-9",
+      "p10-10",
+      "p101-5",
+      "p10-11",
+      "p72-14",
+      "p72-2",
+      "p73-8",
+      "p181-11"
+     ],
+     "raw": "{\"passage\": \"p101-5\", \"quote\": \"The deduction limit is $8,000 for each child under the age of seven at the end of the year, and $5,000 for those aged seven to 16, inclusive.\"}"
+    },
+    {
+     "q": "What is the most I can claim for adopting a child this year?",
+     "shown": [
+      "p101-9",
+      "p10-13",
+      "p101-14",
+      "p101-8",
+      "p34-8",
+      "p101-16",
+      "p34-15",
+      "p72-3"
+     ],
+     "raw": "{\"passage\": \"p101-8\", \"quote\": \"A non-refundable tax credit is available for eligible adoption expenses, up to a maximum of $19,972 per completed adoption, as indexed for 2026, of a child under the age of 18.\"}"
+    },
+    {
+     "q": "How much is the first-time home buyers' tax credit?",
+     "shown": [
+      "p113-6",
+      "p113-10",
+      "p113-7",
+      "p207-7",
+      "p113-12",
+      "p10-12",
+      "p126-12",
+      "p113-11"
+     ],
+     "raw": "{\"passage\": \"p113-6\", \"quote\": \"First-time home buyers who acquire a qualifying home are entitled to a one-time non-refundable federal tax credit of up to $1,400 (for 2026).\"}"
+    },
+    {
+     "q": "What dates are quarterly instalments due?",
+     "shown": [
+      "p203-8",
+      "p12-4",
+      "p202-9",
+      "p11-13",
+      "p203-7",
+      "p203-2",
+      "p202-7",
+      "p181-16"
+     ],
+     "raw": "{\"passage\": \"p202-9\", \"quote\": \"If you’re required to make quarterly instalment payments, you must remit them by March 15, June 15, September 15 and December 15.\"}"
+    },
+    {
+     "q": "What interest rate does the CRA charge on late instalments?",
+     "shown": [
+      "p203-8",
+      "p203-7",
+      "p203-9",
+      "p203-5",
+      "p203-10",
+      "p203-2",
+      "p202-10",
+      "p202-2"
+     ],
+     "raw": "{\"passage\": \"p203-7\", \"quote\": \"The federal prescribed rate for the first, second, third and fourth calendar quarters of 2026 was 7%.\"}"
+    },
+    {
+     "q": "Can I deduct rent for my home office?",
+     "shown": [
+      "p72-8",
+      "p72-10",
+      "p72-1",
+      "p72-9",
+      "p72-3",
+      "p181-1",
+      "p43-6",
+      "p181-5"
+     ],
+     "raw": "{\"passage\": \"p72-8\", \"quote\": \"If you have a home office in a rented house or apartment, you may also claim a proportionate share of rent relating to your home office.\"}"
+    },
+    {
+     "q": "How much of a car lease can I deduct each month?",
+     "shown": [
+      "p72-14",
+      "p10-10",
+      "p72-9",
+      "p72-15",
+      "p101-5",
+      "p72-1",
+      "p73-8",
+      "p133-1"
+     ],
+     "raw": "{\"passage\": \"p72-14\", \"quote\": \"If you lease your car, you can generally deduct lease costs of up to $1,100 per month for new vehicle leases entered into on or after January 1, 2025, plus GST/HST and PST.\"}"
+    },
+    {
+     "q": "Which form does my employer sign so I can claim job expenses?",
+     "shown": [
+      "p73-1",
+      "p73-2",
+      "p202-3",
+      "p11-2",
+      "p11-1",
+      "p192-15",
+      "p11-9",
+      "p101-16"
+     ],
+     "raw": "{\"passage\": \"p73-1\", \"quote\": \"To claim these employment-related costs, complete Form T2200, Declaration of Conditions of Employment (and Form TP-64.3-V, General Employment Conditions, for Québec tax purposes).\"}"
+    },
+    {
+     "q": "How far must a tradesperson relocate to claim the labour mobility deduction?",
+     "shown": [
+      "p73-4",
+      "p10-11",
+      "p73-3",
+      "p73-8",
+      "p73-7",
+      "p43-5",
+      "p10-9",
+      "p119-15"
+     ],
+     "raw": "{\"passage\": \"p73-4\", \"quote\": \"Generally speaking, for 2026 and later taxation years, you can claim the Labour Mobility Deduction for Tradespeople if you temporarily relocate at least 120 km away from your ordinary residence in Canada to carry out employment duties at a worksite.\"}"
+    },
+    {
+     "q": "Are student loans taxable income?",
+     "shown": [
+      "p118-12",
+      "p119-14",
+      "p119-10",
+      "p118-13",
+      "p119-9",
+      "p118-14",
+      "p119-8",
+      "p119-6"
+     ],
+     "raw": "{\"passage\": \"p118-12\", \"quote\": \"Student loans are not included in taxable income upon receipt, and repayment of the principal is not deductible for tax purposes.\"}"
+    },
+    {
+     "q": "Is a scholarship taxed for a full-time student?",
+     "shown": [
+      "p118-10",
+      "p119-3",
+      "p118-2",
+      "p11-2",
+      "p11-1",
+      "p119-11",
+      "p119-13",
+      "p118-12"
+     ],
+     "raw": "{\"passage\": \"p118-10\", \"quote\": \"A full-time post-secondary award provided to a qualifying student is fully exempt if the student is enrolled in a program on a full-time basis for the current and the immediately prior or following year, and elementary and secondary school program awards are fully exempt.\"}"
+    },
+    {
+     "q": "What withholding tax applies if I rent my US vacation home to tenants?",
+     "shown": [
+      "p181-1",
+      "p181-2",
+      "p181-3",
+      "p181-5",
+      "p181-11",
+      "p202-4",
+      "p181-14",
+      "p72-8"
+     ],
+     "raw": "{\"passage\": \"p181-2\", \"quote\": \"the gross rents are subject to a flat 30% US tax, which the tenant or withholding agent (e.g., property manager) is required to withhold and remit to the IRS.\"}"
+    },
+    {
+     "q": "Does Florida charge state income tax?",
+     "shown": [
+      "p181-12",
+      "p181-3",
+      "p118-1",
+      "p181-11",
+      "p203-5",
+      "p203-8",
+      "p203-10",
+      "p203-9"
+     ],
+     "raw": "{\"passage\": \"p181-12\", \"quote\": \"There are a number of states, such as Florida and Texas, that do not impose state income tax.\"}"
+    },
+    {
+     "q": "Can I claim a wheelchair as a medical expense?",
+     "shown": [
+      "p133-5",
+      "p133-8",
+      "p133-15",
+      "p133-1",
+      "p9-13",
+      "p9-12",
+      "p126-22",
+      "p113-12"
+     ],
+     "raw": "{\"decline\": \"The passages cover vehicle alterations for wheelchair transport and scooters or walking aids used in place of a wheelchair, but none says whether a wheelchair itself can be claimed.\"}"
+    },
+    {
+     "q": "How long do I have to object to my tax assessment?",
+     "shown": [
+      "p12-7",
+      "p12-9",
+      "p12-8",
+      "p207-38",
+      "p35-2",
+      "p202-9",
+      "p181-2",
+      "p43-7"
+     ],
+     "raw": "{\"passage\": \"p12-7\", \"quote\": \"Currently, the deadline applicable to an individual to file a notice of objection to an income tax assessment is the later of 90 days after the notice of assessment is sent and one year after the T1 return filing due date for the taxation year being assessed.\"}"
+    },
+    {
+     "q": "How much is the budget's flat amount for a service dog?",
+     "shown": [
+      "p10-4",
+      "p10-8",
+      "p10-7",
+      "p118-1",
+      "p207-46",
+      "p72-13",
+      "p207-1",
+      "p181-2"
+     ],
+     "raw": "{\"passage\": \"p10-4\", \"quote\": \"$2,000 for expenses incurred in relation to a service dog.\"}"
+    },
+    {
+     "q": "Can a trust claim the capital gains exemption?",
+     "shown": [
+      "p34-7",
+      "p35-1",
+      "p35-2",
+      "p33-12",
+      "p34-8",
+      "p34-3",
+      "p33-16",
+      "p33-14"
+     ],
+     "raw": "{\"passage\": \"p34-7\", \"quote\": \"Corporations, partnerships or trusts cannot claim the capital gains exemption.\"}"
+    },
+    {
+     "q": "How long must I hold small business shares before claiming the capital gains exemption?",
+     "shown": [
+      "p35-6",
+      "p35-2",
+      "p9-4",
+      "p35-10",
+      "p33-6",
+      "p8-8",
+      "p34-8",
+      "p34-3"
+     ],
+     "raw": "{\"decline\": \"No passage states how long small business shares must be held before claiming the capital gains exemption.\"}"
+    },
+    {
+     "q": "What is the TFSA contribution limit?",
+     "shown": [
+      "p113-10",
+      "p192-16",
+      "p207-16",
+      "p192-5",
+      "p119-7",
+      "p192-15",
+      "p56-5",
+      "p133-6"
+     ],
+     "raw": "{\"decline\": \"None of the passages state the TFSA contribution limit; the only contribution room figure given is for the FHSA.\"}"
+    },
+    {
+     "q": "What is the GST rate on restaurant meals?",
+     "shown": [
+      "p207-40",
+      "p203-7",
+      "p43-11",
+      "p72-2",
+      "p207-21",
+      "p119-7",
+      "p72-13",
+      "p72-14"
+     ],
+     "raw": "{\"decline\": \"No passage states the GST rate on restaurant meals; the passages only mention GST/HST in relation to car costs, benefits and forms.\"}"
+    },
+    {
+     "q": "How much CPP will I get at 65?",
+     "shown": [
+      "p207-42"
+     ],
+     "raw": "{\"decline\": \"The passage only mentions requesting a CPP or EI ruling through My Account and does not give any CPP pension amount at 65.\"}"
+    },
+    {
+     "q": "Can I write off my dog's vet bills?",
+     "shown": [
+      "p10-4",
+      "p58-11",
+      "p118-7"
+     ],
+     "raw": "{\"decline\": \"No passage addresses whether vet bills for a dog are deductible; the only related text is a budget-page fragment about a $2,000 amount for service dog expenses, which does not mention vet bills or pets.\"}"
+    },
+    {
+     "q": "What is the corporate tax rate in Ontario?",
+     "shown": [
+      "p126-10",
+      "p203-7",
+      "p43-11",
+      "p58-3",
+      "p34-18",
+      "p43-2",
+      "p8-10",
+      "p8-8"
+     ],
+     "raw": "{\"decline\": \"None of the passages states the corporate tax rate in Ontario.\"}"
+    },
+    {
+     "q": "Do I pay tax on bitcoin?",
+     "shown": [
+      "p119-9",
+      "p119-8",
+      "p58-7",
+      "p203-5",
+      "p203-10",
+      "p119-15",
+      "p202-7",
+      "p11-12"
+     ],
+     "raw": "{\"decline\": \"No passage addresses the tax treatment of bitcoin or other cryptocurrency.\"}"
+    }
+   ],
+   "examples": [
+    {
+     "q": "I'll owe about $5,000 when I file. Do I have to pay tax instalments?",
+     "shown": [
+      "p202-7",
+      "p12-1",
+      "p207-37",
+      "p11-12",
+      "p203-2",
+      "p203-5",
+      "p203-10",
+      "p203-8"
+     ],
+     "raw": "{\"passage\": \"p202-7\", \"quote\": \"If the difference between your federal tax payable and amounts withheld at source is greater than $3,000 (for residents of Québec, $1,800) in both the current year and either of the two preceding years, you are required to pay quarterly income tax instalments.\"}"
+    },
+    {
+     "q": "I'm self-employed. When is my return due, and when do I have to pay?",
+     "shown": [
+      "p11-12",
+      "p58-7",
+      "p11-13",
+      "p181-16",
+      "p35-7",
+      "p181-11",
+      "p203-8",
+      "p203-5"
+     ],
+     "raw": "{\"passage\": \"p11-12\", \"quote\": \"if a self-employed individual has a balance owing for the taxation year, it must be paid on or before April 30 of the following year, even though the T1 return is not due until June 15.\"}"
+    },
+    {
+     "q": "I rent out a Florida condo that cost $150,000. Do I have to file Form T1135?",
+     "shown": [
+      "p11-9",
+      "p11-7",
+      "p181-16",
+      "p192-3",
+      "p202-3",
+      "p192-5",
+      "p192-6",
+      "p207-40"
+     ],
+     "raw": "{\"passage\": \"p181-16\", \"quote\": \"If the property is primarily used to earn rental income rather than for personal use, and its cost together with the cost of any other foreign property or properties exceeds CDN$100,000 at any time in the year, Form T1135 must be filed in Canada to report the gross rental income, cost basis and location of the property on an annual basis.\"}"
+    },
+    {
+     "q": "I support my infirm father. Will the caregiver credit pay me if I owe no tax?",
+     "shown": [
+      "p126-1",
+      "p9-8",
+      "p126-10",
+      "p202-7",
+      "p12-1",
+      "p207-37",
+      "p11-12",
+      "p126-11"
+     ],
+     "raw": "{\"passage\": \"p126-1\", \"quote\": \"Effective for 2017 and subsequent years, the Canada caregiver credit replaced the infirm dependant tax credit, the caregiver tax credit and the family caregiver tax credit with a new non-refundable credit.\"}"
+    },
+    {
+     "q": "I moved 300 km to start university. Can I deduct my moving costs?",
+     "shown": [
+      "p119-3",
+      "p10-9",
+      "p119-13",
+      "p133-6",
+      "p119-4",
+      "p73-4",
+      "p192-13",
+      "p118-11"
+     ],
+     "raw": "{\"passage\": \"p119-3\", \"quote\": \"Eligible moving expenses may be deductible by full-time students attending a post-secondary institution against taxable scholarships, bursaries, certain prizes, and research grants.\"}"
+    },
+    {
+     "q": "Can I deduct my gym membership?",
+     "shown": [
+      "p72-1",
+      "p10-9",
+      "p34-10",
+      "p118-11",
+      "p34-15",
+      "p10-10",
+      "p10-8",
+      "p56-10"
+     ],
+     "raw": "{\"decline\": \"No passage addresses gym or fitness memberships; the employee deductions passage mentions only professional membership dues.\"}"
+    }
+   ]
+  },
+  {
+   "started": "2026-12-24T12:56:52.488Z",
+   "check": [
+    {
+     "q": "How much can I deduct for daycare for my 4-year-old?",
+     "shown": [
+      "p10-9",
+      "p10-10",
+      "p101-5",
+      "p10-11",
+      "p72-14",
+      "p72-2",
+      "p73-8",
+      "p181-11"
+     ],
+     "raw": "{\"passage\": \"p101-5\", \"quote\": \"The deduction limit is $8,000 for each child under the age of seven at the end of the year, and $5,000 for those aged seven to 16, inclusive.\"}"
+    },
+    {
+     "q": "What is the most I can claim for adopting a child this year?",
+     "shown": [
+      "p101-9",
+      "p10-13",
+      "p101-14",
+      "p101-8",
+      "p34-8",
+      "p101-16",
+      "p34-15",
+      "p72-3"
+     ],
+     "raw": "{\"passage\": \"p101-8\", \"quote\": \"A non-refundable tax credit is available for eligible adoption expenses, up to a maximum of $19,972 per completed adoption, as indexed for 2026, of a child under the age of 18.\"}"
+    },
+    {
+     "q": "How much is the first-time home buyers' tax credit?",
+     "shown": [
+      "p113-6",
+      "p113-10",
+      "p113-7",
+      "p207-7",
+      "p113-12",
+      "p10-12",
+      "p126-12",
+      "p113-11"
+     ],
+     "raw": "{\"passage\": \"p113-6\", \"quote\": \"First-time home buyers who acquire a qualifying home are entitled to a one-time non-refundable federal tax credit of up to $1,400 (for 2026).\"}"
+    },
+    {
+     "q": "What dates are quarterly instalments due?",
+     "shown": [
+      "p203-8",
+      "p12-4",
+      "p202-9",
+      "p11-13",
+      "p203-7",
+      "p203-2",
+      "p202-7",
+      "p181-16"
+     ],
+     "raw": "{\"passage\": \"p202-9\", \"quote\": \"If you’re required to make quarterly instalment payments, you must remit them by March 15, June 15, September 15 and December 15.\"}"
+    },
+    {
+     "q": "What interest rate does the CRA charge on late instalments?",
+     "shown": [
+      "p203-8",
+      "p203-7",
+      "p203-9",
+      "p203-5",
+      "p203-10",
+      "p203-2",
+      "p202-10",
+      "p202-2"
+     ],
+     "raw": "{\"passage\": \"p203-7\", \"quote\": \"The federal prescribed rate for the first, second, third and fourth calendar quarters of 2026 was 7%.\"}"
+    },
+    {
+     "q": "Can I deduct rent for my home office?",
+     "shown": [
+      "p72-8",
+      "p72-10",
+      "p72-1",
+      "p72-9",
+      "p72-3",
+      "p181-1",
+      "p43-6",
+      "p181-5"
+     ],
+     "raw": "{\"passage\": \"p72-8\", \"quote\": \"If you have a home office in a rented house or apartment, you may also claim a proportionate share of rent relating to your home office.\"}"
+    },
+    {
+     "q": "How much of a car lease can I deduct each month?",
+     "shown": [
+      "p72-14",
+      "p10-10",
+      "p72-9",
+      "p72-15",
+      "p101-5",
+      "p72-1",
+      "p73-8",
+      "p133-1"
+     ],
+     "raw": "{\"passage\": \"p72-14\", \"quote\": \"If you lease your car, you can generally deduct lease costs of up to $1,100 per month for new vehicle leases entered into on or after January 1, 2025, plus GST/HST and PST.\"}"
+    },
+    {
+     "q": "Which form does my employer sign so I can claim job expenses?",
+     "shown": [
+      "p73-1",
+      "p73-2",
+      "p202-3",
+      "p11-2",
+      "p11-1",
+      "p192-15",
+      "p11-9",
+      "p101-16"
+     ],
+     "raw": "{\"passage\": \"p73-1\", \"quote\": \"To claim these employment-related costs, complete Form T2200, Declaration of Conditions of Employment (and Form TP-64.3-V, General Employment Conditions, for Québec tax purposes).\"}"
+    },
+    {
+     "q": "How far must a tradesperson relocate to claim the labour mobility deduction?",
+     "shown": [
+      "p73-4",
+      "p10-11",
+      "p73-3",
+      "p73-8",
+      "p73-7",
+      "p43-5",
+      "p10-9",
+      "p119-15"
+     ],
+     "raw": "{\"passage\": \"p73-4\", \"quote\": \"Generally speaking, for 2026 and later taxation years, you can claim the Labour Mobility Deduction for Tradespeople if you temporarily relocate at least 120 km away from your ordinary residence in Canada to carry out employment duties at a worksite.\"}"
+    },
+    {
+     "q": "Are student loans taxable income?",
+     "shown": [
+      "p118-12",
+      "p119-14",
+      "p119-10",
+      "p118-13",
+      "p119-9",
+      "p118-14",
+      "p119-8",
+      "p119-6"
+     ],
+     "raw": "{\"passage\": \"p118-12\", \"quote\": \"Student loans are not included in taxable income upon receipt, and repayment of the principal is not deductible for tax purposes.\"}"
+    },
+    {
+     "q": "Is a scholarship taxed for a full-time student?",
+     "shown": [
+      "p118-10",
+      "p119-3",
+      "p118-2",
+      "p11-2",
+      "p11-1",
+      "p119-11",
+      "p119-13",
+      "p118-12"
+     ],
+     "raw": "{\"passage\": \"p118-10\", \"quote\": \"A full-time post-secondary award provided to a qualifying student is fully exempt if the student is enrolled in a program on a full-time basis for the current and the immediately prior or following year, and elementary and secondary school program awards are fully exempt.\"}"
+    },
+    {
+     "q": "What withholding tax applies if I rent my US vacation home to tenants?",
+     "shown": [
+      "p181-1",
+      "p181-2",
+      "p181-3",
+      "p181-5",
+      "p181-11",
+      "p202-4",
+      "p181-14",
+      "p72-8"
+     ],
+     "raw": "{\"passage\": \"p181-2\", \"quote\": \"the gross rents are subject to a flat 30% US tax, which the tenant or withholding agent (e.g., property manager) is required to withhold and remit to the IRS.\"}"
+    },
+    {
+     "q": "Does Florida charge state income tax?",
+     "shown": [
+      "p181-12",
+      "p181-3",
+      "p118-1",
+      "p181-11",
+      "p203-5",
+      "p203-8",
+      "p203-10",
+      "p203-9"
+     ],
+     "raw": "{\"passage\": \"p181-12\", \"quote\": \"There are a number of states, such as Florida and Texas, that do not impose state income tax.\"}"
+    },
+    {
+     "q": "Can I claim a wheelchair as a medical expense?",
+     "shown": [
+      "p133-5",
+      "p133-8",
+      "p133-15",
+      "p133-1",
+      "p9-13",
+      "p9-12",
+      "p126-22",
+      "p113-12"
+     ],
+     "raw": "{\"decline\": \"The passages cover vehicle alterations for wheelchair transport and scooters or walking aids used in place of a wheelchair, but none says whether a wheelchair itself can be claimed.\"}"
+    },
+    {
+     "q": "How long do I have to object to my tax assessment?",
+     "shown": [
+      "p12-7",
+      "p12-9",
+      "p12-8",
+      "p207-38",
+      "p35-2",
+      "p202-9",
+      "p181-2",
+      "p43-7"
+     ],
+     "raw": "{\"passage\": \"p12-7\", \"quote\": \"Currently, the deadline applicable to an individual to file a notice of objection to an income tax assessment is the later of 90 days after the notice of assessment is sent and one year after the T1 return filing due date for the taxation year being assessed.\"}"
+    },
+    {
+     "q": "How much is the budget's flat amount for a service dog?",
+     "shown": [
+      "p10-4",
+      "p10-8",
+      "p10-7",
+      "p118-1",
+      "p207-46",
+      "p72-13",
+      "p207-1",
+      "p181-2"
+     ],
+     "raw": "{\"passage\": \"p10-4\", \"quote\": \"$2,000 for expenses incurred in relation to a service dog.\"}"
+    },
+    {
+     "q": "Can a trust claim the capital gains exemption?",
+     "shown": [
+      "p34-7",
+      "p35-1",
+      "p35-2",
+      "p33-12",
+      "p34-8",
+      "p34-3",
+      "p33-16",
+      "p33-14"
+     ],
+     "raw": "{\"passage\": \"p34-7\", \"quote\": \"Corporations, partnerships or trusts cannot claim the capital gains exemption.\"}"
+    },
+    {
+     "q": "How long must I hold small business shares before claiming the capital gains exemption?",
+     "shown": [
+      "p35-6",
+      "p35-2",
+      "p9-4",
+      "p35-10",
+      "p33-6",
+      "p8-8",
+      "p34-8",
+      "p34-3"
+     ],
+     "raw": "{\"decline\": \"No passage states a minimum holding period for small business shares to qualify for the capital gains exemption.\"}"
+    },
+    {
+     "q": "What is the TFSA contribution limit?",
+     "shown": [
+      "p113-10",
+      "p192-16",
+      "p207-16",
+      "p192-5",
+      "p119-7",
+      "p192-15",
+      "p56-5",
+      "p133-6"
+     ],
+     "raw": "{\"decline\": \"No passage states the TFSA contribution limit; the passages mention only FHSA, RRSP and foreign plan contributions.\"}"
+    },
+    {
+     "q": "What is the GST rate on restaurant meals?",
+     "shown": [
+      "p207-40",
+      "p203-7",
+      "p43-11",
+      "p72-2",
+      "p207-21",
+      "p119-7",
+      "p72-13",
+      "p72-14"
+     ],
+     "raw": "{\"decline\": \"No passage states the GST rate on restaurant meals; the passages only mention GST/HST in relation to benefits, forms and automobile costs.\"}"
+    },
+    {
+     "q": "How much CPP will I get at 65?",
+     "shown": [
+      "p207-42"
+     ],
+     "raw": "{\"decline\": \"The passage only mentions requesting a CPP or EI ruling through My Account; it does not give any CPP pension amount at 65.\"}"
+    },
+    {
+     "q": "Can I write off my dog's vet bills?",
+     "shown": [
+      "p10-4",
+      "p58-11",
+      "p118-7"
+     ],
+     "raw": "{\"decline\": \"The only related passage is a fragment from the Budget 2026 proposal pages about a $2,000 amount for service dog expenses; it does not say whether a pet dog's vet bills can be claimed.\"}"
+    },
+    {
+     "q": "What is the corporate tax rate in Ontario?",
+     "shown": [
+      "p126-10",
+      "p203-7",
+      "p43-11",
+      "p58-3",
+      "p34-18",
+      "p43-2",
+      "p8-10",
+      "p8-8"
+     ],
+     "raw": "{\"decline\": \"No passage states Ontario's corporate tax rate.\"}"
+    },
+    {
+     "q": "Do I pay tax on bitcoin?",
+     "shown": [
+      "p119-9",
+      "p119-8",
+      "p58-7",
+      "p203-5",
+      "p203-10",
+      "p119-15",
+      "p202-7",
+      "p11-12"
+     ],
+     "raw": "{\"decline\": \"No passage addresses the tax treatment of bitcoin or other cryptocurrency.\"}"
+    }
+   ],
+   "examples": [
+    {
+     "q": "I'll owe about $5,000 when I file. Do I have to pay tax instalments?",
+     "shown": [
+      "p202-7",
+      "p12-1",
+      "p207-37",
+      "p11-12",
+      "p203-2",
+      "p203-5",
+      "p203-10",
+      "p203-8"
+     ],
+     "raw": "{\"passage\": \"p202-7\", \"quote\": \"If the difference between your federal tax payable and amounts withheld at source is greater than $3,000 (for residents of Québec, $1,800) in both the current year and either of the two preceding years, you are required to pay quarterly income tax instalments.\"}"
+    },
+    {
+     "q": "I'm self-employed. When is my return due, and when do I have to pay?",
+     "shown": [
+      "p11-12",
+      "p58-7",
+      "p11-13",
+      "p181-16",
+      "p35-7",
+      "p181-11",
+      "p203-8",
+      "p203-5"
+     ],
+     "raw": "{\"passage\": \"p11-12\", \"quote\": \"However, if a self-employed individual has a balance owing for the taxation year, it must be paid on or before April 30 of the following year, even though the T1 return is not due until June 15.\"}"
+    },
+    {
+     "q": "I rent out a Florida condo that cost $150,000. Do I have to file Form T1135?",
+     "shown": [
+      "p11-9",
+      "p11-7",
+      "p181-16",
+      "p192-3",
+      "p202-3",
+      "p192-5",
+      "p192-6",
+      "p207-40"
+     ],
+     "raw": "{\"passage\": \"p181-16\", \"quote\": \"If the property is primarily used to earn rental income rather than for personal use, and its cost together with the cost of any other foreign property or properties exceeds CDN$100,000 at any time in the year, Form T1135 must be filed in Canada to report the gross rental income, cost basis and location of the property on an annual basis.\"}"
+    },
+    {
+     "q": "I support my infirm father. Will the caregiver credit pay me if I owe no tax?",
+     "shown": [
+      "p126-1",
+      "p9-8",
+      "p126-10",
+      "p202-7",
+      "p12-1",
+      "p207-37",
+      "p11-12",
+      "p126-11"
+     ],
+     "raw": "{\"passage\": \"p126-1\", \"quote\": \"Effective for 2017 and subsequent years, the Canada caregiver credit replaced the infirm dependant tax credit, the caregiver tax credit and the family caregiver tax credit with a new non-refundable credit.\"}"
+    },
+    {
+     "q": "I moved 300 km to start university. Can I deduct my moving costs?",
+     "shown": [
+      "p119-3",
+      "p10-9",
+      "p119-13",
+      "p133-6",
+      "p119-4",
+      "p73-4",
+      "p192-13",
+      "p118-11"
+     ],
+     "raw": "{\"passage\": \"p119-3\", \"quote\": \"Eligible moving expenses may be deductible by full-time students attending a post-secondary institution against taxable scholarships, bursaries, certain prizes, and research grants.\"}"
+    },
+    {
+     "q": "Can I deduct my gym membership?",
+     "shown": [
+      "p72-1",
+      "p10-9",
+      "p34-10",
+      "p118-11",
+      "p34-15",
+      "p10-10",
+      "p10-8",
+      "p56-10"
+     ],
+     "raw": "{\"decline\": \"No passage addresses gym or fitness memberships; p72-1 lists general employee deductions, including professional membership dues, but does not mention gym memberships.\"}"
+    }
+   ]
+  }
+ ]
+}
