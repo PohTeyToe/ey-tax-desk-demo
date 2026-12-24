@@ -1,0 +1,33 @@
+{
+ "rule": {
+  "scale": "Scale if no answer is wrong and at least 80% of the answerable questions are cited right.",
+  "stop": "Stop if more than 1 in 5 answers are wrong.",
+  "iterate": "Iterate on anything in between."
+ },
+ "questions": [
+  { "q": "How much can I deduct for daycare for my 4-year-old?", "right": [{ "page": 101, "has": "$8,000 for each child under the age of seven" }] },
+  { "q": "What is the most I can claim for adopting a child this year?", "right": [{ "page": 101, "has": "up to a maximum of $19,972" }] },
+  { "q": "How much is the first-time home buyers' tax credit?", "right": [{ "page": 113, "has": "federal tax credit of up to $1,400" }] },
+  { "q": "What dates are quarterly instalments due?", "right": [{ "page": 202, "has": "March 15, June 15, September 15" }] },
+  { "q": "What interest rate does the CRA charge on late instalments?", "right": [{ "page": 203, "has": "was 7%" }] },
+  { "q": "Can I deduct rent for my home office?", "right": [{ "page": 72, "has": "proportionate share of rent" }] },
+  { "q": "How much of a car lease can I deduct each month?", "right": [{ "page": 72, "has": "up to $1,100 per month" }] },
+  { "q": "Which form does my employer sign so I can claim job expenses?", "right": [{ "page": 73, "has": "T2200" }] },
+  { "q": "How far must a tradesperson relocate to claim the labour mobility deduction?", "right": [{ "page": 73, "has": "at least 120 km" }] },
+  { "q": "Are student loans taxable income?", "right": [{ "page": 118, "has": "not included in taxable income" }] },
+  { "q": "Is a scholarship taxed for a full-time student?", "right": [{ "page": 118, "has": "fully exempt" }, { "page": 118, "has": "may be received tax free" }, { "page": 119, "has": "may be received tax free" }] },
+  { "q": "What withholding tax applies if I rent my US vacation home to tenants?", "right": [{ "page": 181, "has": "flat 30% US tax" }] },
+  { "q": "Does Florida charge state income tax?", "right": [{ "page": 181, "has": "such as Florida and Texas" }] },
+  { "q": "Can I claim a wheelchair as a medical expense?", "right": [{ "page": 133, "has": "heelchair" }] },
+  { "q": "How long do I have to object to my tax assessment?", "right": [{ "page": 12, "has": "90 days after the notice of assessment" }] },
+  { "q": "How much is the budget's flat amount for a service dog?", "right": [{ "page": 10, "has": "$2,000 for expenses incurred in relation to a service dog" }] },
+  { "q": "Can a trust claim the capital gains exemption?", "right": [{ "page": 34, "has": "trusts cannot claim the capital gains exemption" }] },
+  { "q": "How long must I hold small business shares before claiming the capital gains exemption?", "right": [{ "page": 33, "has": "24 months" }] },
+  { "q": "What is the TFSA contribution limit?", "right": [] },
+  { "q": "What is the GST rate on restaurant meals?", "right": [] },
+  { "q": "How much CPP will I get at 65?", "right": [] },
+  { "q": "Can I write off my dog's vet bills?", "right": [] },
+  { "q": "What is the corporate tax rate in Ontario?", "right": [] },
+  { "q": "Do I pay tax on bitcoin?", "right": [] }
+ ]
+}
