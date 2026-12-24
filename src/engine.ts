@@ -1,9 +1,8 @@
-// The desk's logic. Runs in the browser, no model and no server.
-// 1. search: BM25 over the guide passages this desk reads.
-// 2. cite or decline: cite one sentence only when enough of the question's weight
-//    is in the passage; otherwise decline and show the closest one.
-// 3. budget check: does a Budget 2026 item on pages 8-12 use the cited passage's words?
-// The tour, the visitor's own question and the error check all go through decide().
+// The desk's logic. Everything here runs in the browser. Nothing here calls a model.
+// 1. Word search (BM25) over the guide passages this desk reads. It is the baseline.
+// 2. Saved Claude runs over the same search's top passages: check that each quote is really there.
+// 3. Budget check: does a Budget 2026 item on pages 8-12 use the cited passage's words?
+// 4. The error check: one set of questions, one rule, both systems.
 
 export type Passage = {
   id: string; page: number; kind: string; text: string; chapter: string; section: string; sentences: string[];
@@ -168,51 +167,54 @@ export function proposalFor(item: Item, text: string): Pin {
 
 /** The passages the desk considers, best first. Chapters state the rule in force, so a chapter passage
  *  that matches about as well as a budget page goes first, unless the question asks about the budget. */
-export function shortlist(ix: Index, query: string, bar: number, k = 3): Hit[] {
+export function shortlist(ix: Index, query: string, k = 3): Hit[] {
   const hits = search(ix, query, 8);
   const top = hits[0];
   if (top && isFeature(top.p) && !/budget|propos/i.test(query)) {
-    const ch = hits.find((h) => !isFeature(h.p) && h.strength >= Math.max(bar, 0.75 * top.strength));
+    const ch = hits.find((h) => !isFeature(h.p) && h.strength >= Math.max(BAR, 0.75 * top.strength));
     if (ch) return [ch, ...hits.filter((h) => h !== ch)].slice(0, k);
   }
   return hits.slice(0, k);
 }
 
 export type Verdict =
-  | { kind: "cite"; hit: Hit; sentence: number; budget: Match[] }
+  | { kind: "cite"; hit: Hit; sentence: number }
   | { kind: "decline"; closest: Hit | null; broad?: boolean };
 
 /** One word ("tax", "When do I file?") matches dozens of passages equally well, so there is nothing to pick on. */
 const tooBroad = (query: string) => new Set(tokens(query).filter((t) => t !== "must" && !isAmount(t))).size < 2;
 
-/** Cite the first passage on the shortlist, or the one the visitor tapped, only when it clears the bar. */
-export function decide(ix: Index, desk: Desk, query: string, bar: number, chosen?: string | null): Verdict {
-  const list = shortlist(ix, query, bar);
-  const hit = (chosen && list.find((h) => h.p.id === chosen)) || list[0] || null;
+/** Cite the first passage on the shortlist, only when enough of the question's weight is in it. */
+export function decide(ix: Index, query: string): Verdict {
+  const hit = shortlist(ix, query)[0] ?? null;
   if (hit && tooBroad(query)) return { kind: "decline", closest: hit, broad: true };
-  if (!hit || hit.strength < bar) return { kind: "decline", closest: hit };
-  const sentence = bestSentence(ix, hit.p, query);
-  // When a passage touches several budget items, lead with the one the question or cited sentence names.
-  const near = (m: Match) => (m.item.terms.some((t) => uses(query, t)) ? 0 : m.item.terms.some((t) => uses(hit.p.sentences[sentence], t)) ? 1 : 2);
-  return { kind: "cite", hit, sentence, budget: budgetCheck(desk, hit.p).sort((a, b) => near(a) - near(b)) };
+  if (!hit || hit.strength < BAR) return { kind: "decline", closest: hit };
+  return { kind: "cite", hit, sentence: bestSentence(ix, hit.p, query) };
 }
 
-/** What a "paste the top k passages" step would hand a model for this question. Pages are counted as pages;
- *  whether the passage that states the change is among them is reported apart. */
-export function pasted(ix: Index, desk: Desk, q: Question, k: number) {
-  const top = search(ix, q.q, k);
-  const item = desk.items.find((i) => i.id === q.item);
-  const budgetPage = item?.feature[0].page ?? null;
-  const chapterPages = new Set(item?.chapter.map((c) => c.page));
-  const pages = new Map<number, number>();
-  for (const h of top) pages.set(h.p.page, (pages.get(h.p.page) ?? 0) + 1);
-  return {
-    top, pages: [...pages].map(([page, n]) => ({ page, n, is: page === budgetPage ? "budget" : chapterPages.has(page) ? "chapter" : "" })),
-    chapterHit: top.find((h) => chapterPages.has(h.p.page)) ?? null,
-    budgetHit: top.find((h) => h.p.page === budgetPage) ?? null,
-    // The budget page also restates today's rule. This is the passage on it that states the change.
-    changeIn: top.some((h) => h.p.id === item?.feature[0].passage),
-  };
+/** Budget items for a cited sentence. When its passage touches several, lead with the one the question or the sentence names. */
+export function budgetFor(desk: Desk, query: string, p: Passage, cited: string): Match[] {
+  const near = (m: Match) => (m.item.terms.some((t) => uses(query, t)) ? 0 : m.item.terms.some((t) => uses(cited, t)) ? 1 : 2);
+  return budgetCheck(desk, p).sort((a, b) => near(a) - near(b));
+}
+
+// ---------- a visitor's typed question ----------
+export type Typed = { found: string[]; missing: string[]; near: { p: Passage; sentence: number }[]; match: boolean; broad: boolean };
+
+/** Word search on a typed question. It knows words, not meaning, so it never claims an answer. It shows a sentence
+ *  as a word match only when that one sentence holds every word that matters in the question, years and amounts
+ *  included, and an amount if the question asks "how much". Otherwise it declines and lists the nearest passages. */
+export function typed(ix: Index, query: string): Typed {
+  const near = shortlist(ix, query).map((h) => ({ p: h.p, sentence: bestSentence(ix, h.p, query) }));
+  const has = new Set(near.length ? sentenceTokens(near[0].p.sentences[near[0].sentence]) : []);
+  const found: string[] = [], missing: string[] = [];
+  for (const word of new Set(query.match(/[\p{L}\p{N}$][\p{L}\p{N}$'’.,-]*/gu) ?? [])) {
+    const ts = tokens(word);
+    if (ts.length) (ts.every((t) => has.has(t)) ? found : missing).push(word.replace(/[.,'’-]+$/, ""));
+  }
+  if (/\bhow much\b/i.test(query) && !has.has(HOW_MUCH)) missing.push("an amount");
+  const broad = tooBroad(query);
+  return { found, missing, near, match: !!near.length && !missing.length && !broad, broad };
 }
 
 /** Which rule holds for a tax year: the chapter's, or the budget proposal's. */
@@ -256,9 +258,9 @@ export function score(check: Check, replies: Reply[]) {
   return { rows, answerable, citedRight, declinedRight: n("right", false), declined: n("declined"), wrong, call };
 }
 
-/** The baseline: the word search as it stood when the questions were fixed. */
-export const wordSearch = (ix: Index, desk: Desk, q: string): Reply => {
-  const v = decide(ix, desk, q, BAR);
+/** The baseline: the word search exactly as it scored before Claude was tried. */
+export const wordSearch = (ix: Index, q: string): Reply => {
+  const v = decide(ix, q);
   return v.kind === "decline" ? { kind: "decline", why: "Too few words in common." }
     : { kind: "cite", p: v.hit.p, sentences: [v.sentence], quote: v.hit.p.sentences[v.sentence] };
 };
