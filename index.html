@@ -17,11 +17,11 @@
   <main>
     <section class="hero">
       <div class="hero-copy">
-        <p class="kicker">Found in EY's <em>Managing your personal taxes 2026-27</em></p>
+        <p class="kicker">From EY's <em>Managing your personal taxes 2026-27</em></p>
         <h1>Page 202 says <span class="hl">$3,000</span>. Page 12 says <span class="hl">$7,500</span>. Both are right.</h1>
-        <p class="sub sub-long">That's EY's instalment threshold: $3,000 today, and $7,500 proposed by Budget 2026 from 2028. Page 12 points to page 202, but none of the <span id="nBack">216</span> chapter pages after it point back. This desk cites both by your tax year, or declines.</p>
-        <p class="sub sub-short">EY's instalment threshold: $3,000 today, $7,500 proposed from 2028. The chapters never point to the budget pages.</p>
-        <p class="fine"><a id="srcLink" target="_blank" rel="noopener">EY's guide, pp. 12 and 202 ↗</a></p>
+        <p class="sub sub-long">EY's instalment threshold is $3,000 today, and Budget 2026 proposes $7,500 from 2028. EY's own "Important note for users" (page 2, repeated on page 8) says the budget is not in the chapters. A search for instalments never lands on that note, so this desk checks the budget pages too.</p>
+        <p class="sub sub-short">EY's instalment threshold: $3,000 today, $7,500 proposed from 2028. EY notes on pages 2 and 8 that the budget is not in the chapters. A search for instalments never lands there.</p>
+        <p class="fine"><a id="srcLink" target="_blank" rel="noopener">EY's guide, pp. 2, 8, 12 and 202 ↗</a></p>
       </div>
 
       <div class="desk" id="desk" aria-label="Tax desk">
@@ -33,19 +33,18 @@
         <form class="own" id="ownForm" hidden>
           <label for="ownInput" class="sr">Your question</label>
           <input id="ownInput" type="text" maxlength="160" autocomplete="off" placeholder="e.g. How much is the adoption credit?" />
-          <div class="own-hint">Tap the passage you mean. <label class="barlab">Cite only above <output id="barOut">40%</output> match <input id="bar" type="range" min="10" max="90" step="5" value="40" /></label></div>
+          <div class="own-hint">Not the right passage? Tap another. <label class="barlab">Cite only above <output id="barOut">40%</output> match <input id="bar" type="range" min="10" max="90" step="5" value="40" /></label></div>
           <div class="sugs" id="sugs"></div>
         </form>
-        <div class="qchips" id="qchips" role="group" aria-label="Recorded questions"></div>
+        <div class="qchips" id="qchips" role="group" aria-label="Example questions"></div>
 
         <div class="table">
           <div class="sheetwrap">
             <figure class="sheet" id="sheet">
-              <figcaption id="sheetCap"></figcaption>
+              <div class="sheet-top"><figcaption id="sheetCap"></figcaption><div class="stamp" id="stamp" hidden></div></div>
               <div class="clip" id="clip"></div>
             </figure>
             <aside class="sticky" id="sticky" aria-live="polite"></aside>
-            <div class="stamp" id="stamp"></div>
           </div>
           <div class="side">
             <div class="calendar" id="calendar" aria-hidden="true">
@@ -70,14 +69,14 @@
               <button type="button" data-mode="desk">Search + budget check</button>
             </div>
           </div>
-          <button class="pause" id="pause" type="button" aria-pressed="false">❚❚ Pause tour</button>
+          <button class="pause" id="pause" type="button">❚❚ Pause tour</button>
         </div>
       </div>
     </section>
 
     <section class="band" id="tabsSec">
       <h2>Every Budget 2026 change, next to the rule it changes</h2>
-      <p class="lede">Each yellow tab is one item from pages 8 to 12. Open one to see both clauses as EY printed them.</p>
+      <p class="lede">Each yellow tab is one item from pages 8 to 12. Open one to see both clauses in EY's words.</p>
       <div class="book">
         <div class="tabs" id="tabs" role="tablist" aria-label="Budget 2026 items"></div>
         <div class="pair" id="pair"></div>
@@ -89,7 +88,21 @@
       <p class="lede" id="pasteLede"></p>
       <label class="kslider">Passages pasted <output id="kOut">3</output><input id="k" type="range" min="1" max="8" value="3" /></label>
       <div class="slips" id="slips"></div>
-      <p class="fine center">Yellow slip: the budget page. Blue slip: the chapter clause. Ranking is BM25 word search, run live in your browser.</p>
+      <p class="fine center">Counted by page; ×2 means two passages from it. Yellow: the budget page, which also restates today's rule. Blue: a chapter page with the rule. Word search, run live in your browser.</p>
+    </section>
+
+    <section class="band" id="checkSec">
+      <h2>Should this answer clients yet?</h2>
+      <p class="lede"><span id="nCheck">24</span> fixed questions, run just now in your browser. The questions, the right clauses and the rule were written before the first run.</p>
+      <div class="check">
+        <div class="verdict"><span class="call" id="checkCall"></span><p id="checkRule"></p></div>
+        <div>
+          <div class="counts" id="checkCounts"></div>
+          <div class="tiles" id="checkTiles" role="group" aria-label="Checked questions"></div>
+          <div class="check-row" id="checkRow" aria-live="polite"></div>
+        </div>
+      </div>
+      <p class="fine">Right means the cited sentence is on the expected page and holds the expected words. That is generous once: the wheelchair question passes on a line about vehicles. One person wrote the questions and the search, so this is a first check, not a benchmark.</p>
     </section>
 
     <section class="band" id="howSec">
@@ -103,10 +116,10 @@
       <details class="more">
         <summary>What is real, what is written for this page, and the limits</summary>
         <ul>
-          <li><b>Real:</b> every clause shown is EY's text and page image, unaltered, from the public PDF. A build step fails if any quoted clause is not in the guide word for word.</li>
-          <li><b>Real:</b> search, the budget check and the decline run in your browser. No AI model, no server.</li>
-          <li><b>Written for this page:</b> the six questions and their short answers. Not checked by a tax professional.</li>
-          <li><b>Limits:</b> word search misses synonyms, so it declines some fair questions. It reads <span id="nPages">24</span> of the guide's pages and not EY Tax Alert 2026 No. 48. Budget items are proposals, not law.</li>
+          <li><b>Real:</b> every clause is EY's text from the public PDF, word for word. Passages with a fixed quote appear as cut-outs of EY's page; the rest are set in type. A build step fails if a fixed quote is not in the guide.</li>
+          <li><b>Real:</b> search, the budget check, the decline and the error check run in your browser. The tour uses the same search you do. No AI model, no server.</li>
+          <li><b>Written for this page:</b> the six example questions, their short answers and the check questions. Not checked by a tax professional. A short answer shows only when the search itself cites the clause it was written from.</li>
+          <li><b>Limits:</b> word search misses synonyms, so it declines some fair questions and cites the wrong sentence for others. It reads <span id="nPages">24</span> of the guide's pages and not EY Tax Alert 2026 No. 48. Budget items are proposals, not law.</li>
         </ul>
       </details>
     </section>

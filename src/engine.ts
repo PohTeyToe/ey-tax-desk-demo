@@ -16,7 +16,7 @@ export type Corpus = {
 export type Pin = { passage: string; page: number; sentences: number[]; quote: string };
 export type Item = {
   id: string; title: string; icon: string; from: number | null; fromLabel: string;
-  pointsTo: string | null; covered?: boolean; feature: Pin[]; chapter: Pin[]; today?: Pin; terms: string[];
+  pointsTo: string | null; covered?: boolean; gist?: string; feature: Pin[]; chapter: Pin[]; today?: Pin; terms: string[];
   proposals?: (Pin & { term: string })[];
 };
 export type Question = {
@@ -127,7 +127,7 @@ export function search(ix: Index, query: string, k = 3): Hit[] {
       if (counts && d.own.has(t)) got += w;
     }
     const strength = total ? got / total : 0;
-    return { p: d.p, score: score * (1 + strength) / 2, strength };
+    return { p: d.p, score: score * strength, strength };
   });
   return hits.filter((h) => h.score > 0)
     .sort((a, b) => b.score - a.score || a.p.id.localeCompare(b.p.id)).slice(0, k);
@@ -197,7 +197,8 @@ export function decide(ix: Index, desk: Desk, query: string, bar: number, chosen
   return { kind: "cite", hit, sentence, budget: budgetCheck(desk, hit.p).sort((a, b) => near(a) - near(b)) };
 }
 
-/** What a "paste the top k passages" step would hand a model for this question, counted by page. */
+/** What a "paste the top k passages" step would hand a model for this question. Pages are counted as pages;
+ *  whether the passage that states the change is among them is reported apart. */
 export function pasted(ix: Index, desk: Desk, q: Question, k: number) {
   const top = search(ix, q.q, k);
   const item = desk.items.find((i) => i.id === q.item);
@@ -209,6 +210,8 @@ export function pasted(ix: Index, desk: Desk, q: Question, k: number) {
     top, pages: [...pages].map(([page, n]) => ({ page, n, is: page === budgetPage ? "budget" : chapterPages.has(page) ? "chapter" : "" })),
     chapterHit: top.find((h) => chapterPages.has(h.p.page)) ?? null,
     budgetHit: top.find((h) => h.p.page === budgetPage) ?? null,
+    // The budget page also restates today's rule. This is the passage on it that states the change.
+    changeIn: top.some((h) => h.p.id === item?.feature[0].passage),
   };
 }
 

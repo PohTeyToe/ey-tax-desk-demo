@@ -42,6 +42,23 @@ def span_index(page):
     return spans
 
 
+def words_without_note_marks(page):
+    """Words on the page, minus superscript footnote numbers. PyMuPDF glues them on: "$39,000" + note 12
+    comes out as "$39,00012", which would misquote the figure."""
+    marks = [(fitz.Rect(sp["bbox"]), sp["text"].strip()) for b in page.get_text("dict")["blocks"]
+             for line in b.get("lines", []) for sp in line["spans"]
+             if re.fullmatch(r"\d+", sp["text"].strip()) and (sp["flags"] & 1 or sp["size"] < 7)]
+    out = []
+    for w in page.get_text("words"):
+        box, text = fitz.Rect(w[:4]), w[4]
+        for r, n in marks:
+            if fitz.Point((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2) in box and n in text and text != n:
+                at = text.rfind(n)
+                text = text[:at] + text[at + len(n):]
+        out.append((*w[:4], text, *w[5:]))
+    return out
+
+
 def kind_of(word, spans) -> str:
     c = fitz.Rect(word[:4])
     mid = fitz.Point((c.x0 + c.x1) / 2, (c.y0 + c.y1) / 2)
@@ -69,7 +86,7 @@ def chapter_label(page) -> str:
 def passages_for(page, pno):
     spans = span_index(page)
     blocks = {}
-    for w in page.get_text("words"):
+    for w in words_without_note_marks(page):
         blocks.setdefault(w[5], []).append(w)
     starts = sorted(min(w[0] for w in ws) for ws in blocks.values())
     cols = []

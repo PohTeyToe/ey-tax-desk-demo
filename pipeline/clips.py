@@ -14,7 +14,7 @@ from PIL import Image
 
 from extract import ROOT, open_guide, read_pages
 
-SCALE, PAD = 2, 7
+SCALE, PAD_X, PAD_Y = 2, 7, 1  # tight above and below, so neighbouring lines stay out
 
 
 def main(pdf_path):
@@ -33,7 +33,7 @@ def main(pdf_path):
             continue
         page = doc[p["page"] - 1]
         x0, y0, x1, y1 = p["box"]
-        box = fitz.Rect(x0 - PAD, y0 - PAD, x1 + PAD, y1 + PAD) & page.rect
+        box = fitz.Rect(x0 - PAD_X, y0 - PAD_Y, x1 + PAD_X, y1 + PAD_Y) & page.rect
         pix = page.get_pixmap(matrix=fitz.Matrix(SCALE, SCALE), clip=box)
         Image.frombytes("RGB", (pix.width, pix.height), pix.samples).save(out / f"{p['id']}.webp", "WEBP", quality=80)
         clips[p["id"]] = {"w": round(box.width, 1), "h": round(box.height, 1),

@@ -400,6 +400,7 @@
   {
    "id": "medical",
    "title": "Medical expense paperwork",
+   "gist": "It relaxes the paperwork. Insulin, for one, would no longer need a prescription to claim.",
    "icon": "pill",
    "from": 2026,
    "fromLabel": "2026 and later",
