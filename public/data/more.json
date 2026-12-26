@@ -1,0 +1,1620 @@
+{
+ "model": "claude-opus-5-6",
+ "effort": "high",
+ "cli": "2.1.358 (Claude Code)",
+ "date": "2026-12-26",
+ "prompt": "You answer questions about Canadian personal tax for a tax desk. Use only the passages in the message. They come from EY Canada's public guide \"Managing your personal taxes 2026-27\". Do not use anything else you know.\n\nDo one of two things.\n\n1. Quote. If a sentence in one passage answers the question, copy that sentence, or the part of it that answers, exactly as written. Change nothing. Do not join words from different places.\n2. Decline. If no passage answers the question, decline. A passage on the same topic that does not answer the question is not enough.\n\nPages 8 to 12 hold Budget 2026 proposals. They are not law yet. Quote the rule in force today unless the question asks about the budget. A later step adds the budget change.\n\nReply with one JSON object and nothing else:\n{\"passage\": \"<passage id>\", \"quote\": \"<exact words>\"}\nor\n{\"decline\": \"<one short reason>\"}\n",
+ "started": "2026-12-26T23:46:03.202Z",
+ "calls": 115,
+ "answers": [
+  {
+   "q": "When is my personal tax return due?",
+   "shown": [
+    "p58-7",
+    "p11-12",
+    "p181-16",
+    "p11-13",
+    "p43-10",
+    "p12-7",
+    "p12-8",
+    "p12-4"
+   ],
+   "raw": "{\"passage\": \"p11-12\", \"quote\": \"Individuals are generally required to file their personal income tax return, the T1 return, for a taxation year and pay any balance owing on or before April 30 of the following year.\"}"
+  },
+  {
+   "q": "When is my return due if my spouse is self-employed?",
+   "shown": [
+    "p11-13",
+    "p11-12",
+    "p58-7",
+    "p9-8",
+    "p181-16",
+    "p12-8",
+    "p118-7",
+    "p12-7"
+   ],
+   "raw": "{\"passage\": \"p58-7\", \"quote\": \"For individuals reporting business income and their spouse or common-law partner (except when the only business income is from a tax shelter), personal income tax returns are due by June 15, not April 30.\"}"
+  },
+  {
+   "q": "Is Budget 2026 changing the tax filing deadline?",
+   "shown": [
+    "p11-13",
+    "p12-8",
+    "p8-2",
+    "p12-7",
+    "p11-12",
+    "p207-30",
+    "p11-9",
+    "p43-3"
+   ],
+   "raw": "{\"passage\": \"p11-13\", \"quote\": \"The budget proposes to change the T1 return filing deadline and balance due dates from April 30 to May 15 for all individuals, including self-employed individuals and their spouses or common-law partners.\"}"
+  },
+  {
+   "q": "How much tax can I owe in Québec before I have to pay instalments?",
+   "shown": [
+    "p202-7",
+    "p12-1",
+    "p202-8",
+    "p11-12",
+    "p203-10",
+    "p207-37",
+    "p202-10",
+    "p203-8"
+   ],
+   "raw": "{\"passage\": \"p202-8\", \"quote\": \"If you're a resident of Quebec, you're required to pay instalments if the difference between federal tax payable and withheld at source is greater than $1,800 in both the current year and either of the two preceding years.\"}"
+  },
+  {
+   "q": "How does the CRA work out the amounts on my instalment notices?",
+   "shown": [
+    "p202-10",
+    "p203-2",
+    "p12-7",
+    "p113-13",
+    "p73-4",
+    "p73-3",
+    "p203-10",
+    "p202-3"
+   ],
+   "raw": "{\"passage\": \"p203-2\", \"quote\": \"The CRA’s instalment notice uses the method that requires each of your first two 2027 instalments to be one-quarter of your balance due for 2025, and your second two instalments to aggregate to your 2026 balance due, less the amounts payable in your first two instalments.\"}"
+  },
+  {
+   "q": "Can I base my instalments on what I expect to owe this year?",
+   "shown": [
+    "p203-5",
+    "p202-7",
+    "p12-1",
+    "p12-4",
+    "p203-9",
+    "p207-37",
+    "p203-2",
+    "p202-4"
+   ],
+   "raw": "{\"passage\": \"p203-5\", \"quote\": \"The third alternative can result in a lower instalment requirement if your tax is expected to be lower in 2027 than in 2026. But if you underestimate your 2027 balance due and pay insufficient instalments, you will be charged interest and potentially penalties.\"}"
+  },
+  {
+   "q": "What happens if I underestimate my instalments?",
+   "shown": [
+    "p203-5",
+    "p203-2",
+    "p203-8",
+    "p202-10",
+    "p203-10",
+    "p203-3",
+    "p207-37",
+    "p202-9"
+   ],
+   "raw": "{\"passage\": \"p203-5\", \"quote\": \"if you underestimate your 2027 balance due and pay insufficient instalments, you will be charged interest and potentially penalties.\"}"
+  },
+  {
+   "q": "Do I have to pay instalments if the CRA never sent me a notice?",
+   "shown": [
+    "p203-2",
+    "p202-10",
+    "p12-7",
+    "p118-2",
+    "p12-8",
+    "p118-8",
+    "p202-7",
+    "p12-1"
+   ],
+   "raw": "{\"passage\": \"p203-2\", \"quote\": \"If you do not receive an instalment notice from the CRA, no instalment payment is required.\"}"
+  },
+  {
+   "q": "What is the penalty for paying instalments late?",
+   "shown": [
+    "p203-9",
+    "p203-8",
+    "p203-10",
+    "p203-5",
+    "p203-7",
+    "p203-6",
+    "p207-37",
+    "p203-2"
+   ],
+   "raw": "{\"passage\": \"p203-9\", \"quote\": \"In addition to the interest charged on late or deficient payments, there may be a federal penalty equal to one-half of the interest payable.\"}"
+  },
+  {
+   "q": "How can I reduce the interest on a late instalment?",
+   "shown": [
+    "p203-8",
+    "p203-9",
+    "p203-7",
+    "p33-11",
+    "p203-5",
+    "p203-10",
+    "p33-12",
+    "p203-2"
+   ],
+   "raw": "{\"passage\": \"p203-8\", \"quote\": \"you are permitted to reduce or eliminate interest charged on late or deficient instalments by overpaying subsequent instalments or paying other instalments before their due dates.\"}"
+  },
+  {
+   "q": "Is the interest I pay the CRA on late taxes deductible?",
+   "shown": [
+    "p203-8",
+    "p203-9",
+    "p203-7",
+    "p202-2",
+    "p119-9",
+    "p119-8",
+    "p203-5",
+    "p202-4"
+   ],
+   "raw": "{\"passage\": \"p203-7\", \"quote\": \"Non-deductible interest, payable on late or deficient instalments and unpaid taxes, is calculated using prescribed rates, varying quarterly and compounded daily.\"}"
+  },
+  {
+   "q": "Do I have to pay the CRA electronically?",
+   "shown": [
+    "p207-48",
+    "p203-2",
+    "p202-10",
+    "p202-3",
+    "p126-13",
+    "p118-2",
+    "p11-12",
+    "p73-1"
+   ],
+   "raw": "{\"decline\": \"No passage says whether payments to the CRA must be made electronically; the passages cover only My Account email requirements, instalment amounts and payment deadlines.\"}"
+  },
+  {
+   "q": "What is the penalty for paying a large tax bill by cheque?",
+   "shown": [
+    "p203-10",
+    "p203-5",
+    "p58-11",
+    "p203-9",
+    "p207-39",
+    "p203-6",
+    "p58-8",
+    "p119-9"
+   ],
+   "raw": "{\"passage\": \"p203-6\", \"quote\": \"Failure to comply with this requirement will result in a penalty of $100 for each such failure.\"}"
+  },
+  {
+   "q": "How do I get less tax taken off my paycheque?",
+   "shown": [
+    "p192-15",
+    "p203-10",
+    "p43-11",
+    "p11-9",
+    "p192-13",
+    "p33-1",
+    "p34-10",
+    "p73-4"
+   ],
+   "raw": "{\"decline\": \"None of the passages explain how to reduce tax withheld from a paycheque.\"}"
+  },
+  {
+   "q": "Do I have to apply for reduced withholding every year?",
+   "shown": [
+    "p202-3",
+    "p202-4",
+    "p181-3",
+    "p101-16",
+    "p181-2",
+    "p181-14",
+    "p118-7",
+    "p113-7"
+   ],
+   "raw": "{\"passage\": \"p202-3\", \"quote\": \"Generally, a separate application for reduced withholding must be made each year.\"}"
+  },
+  {
+   "q": "When would the higher instalment threshold start?",
+   "shown": [
+    "p12-2",
+    "p113-10",
+    "p34-1",
+    "p11-9",
+    "p12-4",
+    "p203-2",
+    "p203-8",
+    "p202-10"
+   ],
+   "raw": "{\"decline\": \"The passages describe the proposed higher instalment threshold but do not state when it would take effect.\"}"
+  },
+  {
+   "q": "Could business owners make one instalment payment a year under the budget?",
+   "shown": [
+    "p12-4",
+    "p207-37",
+    "p202-10",
+    "p202-9",
+    "p56-15",
+    "p35-5",
+    "p12-8",
+    "p35-7"
+   ],
+   "raw": "{\"passage\": \"p12-4\", \"quote\": \"The budget also proposes that individuals whose primary source of income is from a business be allowed to make a single annual instalment payment equal to two-thirds of their combined federal-provincial net tax owing for the year and be due by December 31.\"}"
+  },
+  {
+   "q": "How do I change my address with the CRA?",
+   "shown": [
+    "p207-30",
+    "p207-48",
+    "p11-13",
+    "p43-3",
+    "p56-1",
+    "p207-1",
+    "p207-44",
+    "p207-45"
+   ],
+   "raw": "{\"passage\": \"p207-30\", \"quote\": \"Changing your address or telephone numbers\"}"
+  },
+  {
+   "q": "Where can I ask the CRA to cancel interest and penalties?",
+   "shown": [
+    "p9-17",
+    "p207-39",
+    "p203-9",
+    "p58-8",
+    "p203-10",
+    "p203-5",
+    "p202-2",
+    "p207-1"
+   ],
+   "raw": "{\"passage\": \"p207-39\", \"quote\": \"Submitting a request for interest and penalty relief\"}"
+  },
+  {
+   "q": "What if I miss the deadline to object to my assessment?",
+   "shown": [
+    "p12-7",
+    "p12-8",
+    "p12-9",
+    "p207-38",
+    "p11-13",
+    "p8-2",
+    "p11-12"
+   ],
+   "raw": "{\"passage\": \"p12-7\", \"quote\": \"If this deadline is missed, an individual has one year from the original deadline to apply to the CRA for an extension of time to file a notice of objection.\"}"
+  },
+  {
+   "q": "How would the budget change the deadline to object?",
+   "shown": [
+    "p11-13",
+    "p12-7",
+    "p12-8",
+    "p8-2",
+    "p207-30",
+    "p43-3",
+    "p56-1",
+    "p11-12"
+   ],
+   "raw": "{\"passage\": \"p12-8\", \"quote\": \"The budget proposes to extend this deadline to the later of one year after the day the notice of assessment is sent and two years from the T1 return filing due date for the taxation year being assessed.\"}"
+  },
+  {
+   "q": "How much do I have to spend on medical expenses before I can claim them?",
+   "shown": [
+    "p126-22",
+    "p9-13",
+    "p133-15",
+    "p9-12",
+    "p133-1",
+    "p113-12",
+    "p73-1",
+    "p133-3"
+   ],
+   "raw": "{\"passage\": \"p9-12\", \"quote\": \"The medical expense tax credit (METC) is a non-refundable tax credit that lets individuals claim eligible medical expenses, over a period of 12 months ending in the particular taxation year, that exceed the lesser of 3% of their net income and a specified threshold amount, which is $2,890 for 2026.\"}"
+  },
+  {
+   "q": "Can I claim travel to see a doctor in another city?",
+   "shown": [
+    "p10-16",
+    "p118-14",
+    "p72-12",
+    "p73-7",
+    "p73-3",
+    "p207-46",
+    "p133-3",
+    "p181-15"
+   ],
+   "raw": "{\"passage\": \"p133-3\", \"quote\": \"Transportation costs for travel to obtain medical treatment where such treatment is not available locally\"}"
+  },
+  {
+   "q": "Are hearing aid batteries a medical expense?",
+   "shown": [
+    "p133-8",
+    "p133-15",
+    "p133-3",
+    "p133-1",
+    "p9-12",
+    "p9-16",
+    "p9-13",
+    "p9-15"
+   ],
+   "raw": "{\"decline\": \"No passage mentions hearing aid batteries or hearing aids as an eligible medical expense.\"}"
+  },
+  {
+   "q": "Do I need a prescription to claim insulin?",
+   "shown": [
+    "p9-15",
+    "p9-13",
+    "p113-3",
+    "p118-7",
+    "p9-16",
+    "p33-12",
+    "p133-1",
+    "p34-15"
+   ],
+   "raw": "{\"decline\": \"The passages do not state today's rule for insulin: p9-15 is only a Budget 2026 proposal to remove the prescription requirement, and p9-13 says only that a prescription may be required depending on the expense.\"}"
+  },
+  {
+   "q": "Do I need receipts to claim medical expenses?",
+   "shown": [
+    "p9-13",
+    "p133-15",
+    "p133-1",
+    "p10-7",
+    "p9-12",
+    "p126-22",
+    "p101-3",
+    "p113-3"
+   ],
+   "raw": "{\"passage\": \"p9-13\", \"quote\": \"Under the current rules, individuals need to track their expenses and keep receipts to claim the METC.\"}"
+  },
+  {
+   "q": "Can I claim gluten-free food if I have celiac disease?",
+   "shown": [
+    "p10-2",
+    "p8-11",
+    "p33-12",
+    "p133-1",
+    "p34-15",
+    "p8-9",
+    "p126-6",
+    "p119-1"
+   ],
+   "raw": "{\"decline\": \"The only passage on gluten-free food (p10-2) is a Budget 2026 proposal, not current law, and no passage gives the rule in force today.\"}"
+  },
+  {
+   "q": "Can I claim incontinence products as a medical expense?",
+   "shown": [
+    "p10-3",
+    "p133-15",
+    "p133-1",
+    "p9-13",
+    "p9-12",
+    "p126-22",
+    "p113-12",
+    "p133-3"
+   ],
+   "raw": "{\"decline\": \"No passage states whether incontinence products are claimable under the rules in force today; the only mention is a Budget 2026 proposal for 2027 onward.\"}"
+  },
+  {
+   "q": "Can I claim a service dog as a medical expense?",
+   "shown": [
+    "p10-4",
+    "p133-15",
+    "p133-1",
+    "p72-13",
+    "p9-13",
+    "p9-12",
+    "p126-22",
+    "p118-1"
+   ],
+   "raw": "{\"decline\": \"No passage states whether service dog costs qualify as a medical expense under the rules in force today; the only mention is a fragment in the Budget 2026 proposals section (page 10).\"}"
+  },
+  {
+   "q": "Can I claim renovations for an infirm parent as a medical expense?",
+   "shown": [
+    "p133-4",
+    "p126-22",
+    "p113-12",
+    "p133-7",
+    "p101-4",
+    "p133-15",
+    "p133-1",
+    "p126-6"
+   ],
+   "raw": "{\"passage\": \"p133-4\", \"quote\": \"Renovations or alterations to a home to make it more accessible and/or more functional to the infirm individual\"}"
+  },
+  {
+   "q": "How much is the Canada caregiver credit?",
+   "shown": [
+    "p126-1",
+    "p126-8",
+    "p9-9",
+    "p126-11",
+    "p9-8",
+    "p126-10",
+    "p207-18",
+    "p118-4"
+   ],
+   "raw": "{\"passage\": \"p126-8\", \"quote\": \"For 2026, the maximum value of the federal and provincial Canada caregiver credit ranges from approximately $1,460 to $2,726.\"}"
+  },
+  {
+   "q": "Can I claim the caregiver credit for a healthy parent who lives with me?",
+   "shown": [
+    "p126-11",
+    "p126-1",
+    "p126-2",
+    "p113-12",
+    "p9-9",
+    "p118-8",
+    "p126-10",
+    "p113-13"
+   ],
+   "raw": "{\"passage\": \"p126-11\", \"quote\": \"the Canada caregiver credit is not available in respect of non-infirm seniors residing with their adult children.\"}"
+  },
+  {
+   "q": "At what income does a dependant start to reduce my caregiver credit?",
+   "shown": [
+    "p126-1",
+    "p126-10",
+    "p126-6",
+    "p126-3",
+    "p113-10",
+    "p9-9",
+    "p126-11",
+    "p9-8"
+   ],
+   "raw": "{\"passage\": \"p126-3\", \"quote\": \"For federal purposes, the credit amount is reduced dollar for dollar when a dependent’s net income exceeds $20,601.\"}"
+  },
+  {
+   "q": "Would the budget make the caregiver credit refundable?",
+   "shown": [
+    "p9-9",
+    "p126-1",
+    "p118-5",
+    "p126-11",
+    "p126-10",
+    "p9-8",
+    "p118-4",
+    "p126-8"
+   ],
+   "raw": "{\"passage\": \"p9-9\", \"quote\": \"The budget proposes making the Canada caregiver credit refundable, with the refundable credit retaining the same design parameters as the current non-refundable credit.\"}"
+  },
+  {
+   "q": "How much is the home accessibility tax credit?",
+   "shown": [
+    "p113-12",
+    "p10-12",
+    "p126-12",
+    "p113-6",
+    "p113-13",
+    "p126-14",
+    "p113-10",
+    "p126-22"
+   ],
+   "raw": "{\"passage\": \"p113-12\", \"quote\": \"The home accessibility tax credit is a non-refundable tax credit of up to $2,800 (for 2026) designed to help seniors and persons with disabilities live more independently in their own homes by encouraging home renovations that improve accessibility, safety and functionality.\"}"
+  },
+  {
+   "q": "Who can claim the home accessibility tax credit?",
+   "shown": [
+    "p113-12",
+    "p126-12",
+    "p10-12",
+    "p113-6",
+    "p113-13",
+    "p126-22",
+    "p126-21",
+    "p72-3"
+   ],
+   "raw": "{\"decline\": \"The passages describe the credit's purpose, amount and limits, but none states who is eligible to claim it.\"}"
+  },
+  {
+   "q": "Can I claim the same renovation for home accessibility and as a medical expense?",
+   "shown": [
+    "p113-12",
+    "p126-22",
+    "p10-12",
+    "p133-1",
+    "p133-4",
+    "p113-13",
+    "p126-21",
+    "p133-15"
+   ],
+   "raw": "{\"passage\": \"p126-22\", \"quote\": \"If your renovation expenses qualify for the medical expense tax credit (METC), you cannot claim both the HATC and the METC for those expenses for 2026 and subsequent taxation years.\"}"
+  },
+  {
+   "q": "Is there a tax credit for building a suite for my parents?",
+   "shown": [
+    "p10-13",
+    "p56-4",
+    "p118-7",
+    "p126-2",
+    "p118-8",
+    "p43-6",
+    "p126-20",
+    "p101-4"
+   ],
+   "raw": "{\"decline\": \"No passage addresses a tax credit for building a secondary suite for parents; the home accessibility and dependent-relative passages cover different credits.\"}"
+  },
+  {
+   "q": "Who counts as a first-time home buyer?",
+   "shown": [
+    "p113-10",
+    "p113-6",
+    "p113-7",
+    "p207-7",
+    "p113-11",
+    "p72-3",
+    "p10-12",
+    "p126-12"
+   ],
+   "raw": "{\"passage\": \"p113-7\", \"quote\": \"You’re considered a first-time home buyer if neither you nor your spouse or partner owned a home and lived in it as your principal residence in the calendar year of purchase or in the preceding four calendar years.\"}"
+  },
+  {
+   "q": "Can I use my FHSA and the Home Buyers' Plan for the same house?",
+   "shown": [
+    "p113-11",
+    "p207-7",
+    "p113-10",
+    "p113-7",
+    "p72-8",
+    "p113-6",
+    "p192-15",
+    "p113-12"
+   ],
+   "raw": "{\"passage\": \"p113-11\", \"quote\": \"You are able to make a withdrawal from your FHSA as well as under the HBP, if you so choose, for the same qualifying home purchase.\"}"
+  },
+  {
+   "q": "How much FHSA room can I carry forward?",
+   "shown": [
+    "p113-10",
+    "p119-14",
+    "p33-16",
+    "p113-11",
+    "p119-7",
+    "p35-9",
+    "p118-8",
+    "p181-6"
+   ],
+   "raw": "{\"passage\": \"p113-10\", \"quote\": \"you can carry forward up to $8,000 in contribution room to future years\"}"
+  },
+  {
+   "q": "My spouse and I are buying a home together. Can we each claim the home buyers' credit?",
+   "shown": [
+    "p113-6",
+    "p113-7",
+    "p207-7",
+    "p113-10",
+    "p113-12",
+    "p8-8",
+    "p113-13",
+    "p126-12"
+   ],
+   "raw": "{\"passage\": \"p113-6\", \"quote\": \"If the property is acquired jointly, the total credit claimed by the individual and their spouse or partner may not exceed $1,400.\"}"
+  },
+  {
+   "q": "We own a house and a cottage. Which one should be our principal residence?",
+   "shown": [
+    "p113-4",
+    "p113-7",
+    "p113-5",
+    "p73-4",
+    "p119-3",
+    "p73-7",
+    "p43-8",
+    "p126-13"
+   ],
+   "raw": "{\"passage\": \"p113-4\", \"quote\": \"If your family owns more than one residence, the principal- residence designation should generally be used for the property with the largest gain per year.\"}"
+  },
+  {
+   "q": "Can a home on a large lot still be my principal residence?",
+   "shown": [
+    "p113-7",
+    "p113-5",
+    "p113-4",
+    "p192-15",
+    "p10-8",
+    "p56-10",
+    "p101-4",
+    "p113-2"
+   ],
+   "raw": "{\"passage\": \"p113-5\", \"quote\": \"Property with an area in excess of one-half hectare may, in certain circumstances, qualify as a principal residence.\"}"
+  },
+  {
+   "q": "Which spouse claims child-care expenses?",
+   "shown": [
+    "p119-1",
+    "p101-1",
+    "p101-4",
+    "p126-5",
+    "p101-3",
+    "p113-6",
+    "p101-2",
+    "p126-2"
+   ],
+   "raw": "{\"passage\": \"p101-1\", \"quote\": \"Only the lower-income spouse or partner can deduct child-care expenses, unless they were infirm, confined to an institution, living separately because of a marital breakdown, or in full-time attendance at a designated educational institution in the year.\"}"
+  },
+  {
+   "q": "How much child care can I deduct for a 10-year-old?",
+   "shown": [
+    "p126-2",
+    "p101-5",
+    "p72-15",
+    "p72-14",
+    "p72-1",
+    "p10-13",
+    "p119-1",
+    "p133-1"
+   ],
+   "raw": "{\"passage\": \"p101-5\", \"quote\": \"The deduction limit is $8,000 for each child under the age of seven at the end of the year, and $5,000 for those aged seven to 16, inclusive.\"}"
+  },
+  {
+   "q": "What is the child-care limit for a child with a disability?",
+   "shown": [
+    "p101-5",
+    "p119-1",
+    "p126-18",
+    "p101-2",
+    "p101-3",
+    "p101-1",
+    "p101-4",
+    "p43-5"
+   ],
+   "raw": "{\"passage\": \"p101-5\", \"quote\": \"if the child is eligible for the disability tax credit (DTC), the limit is $11,000.\"}"
+  },
+  {
+   "q": "Does my income limit how much child care I can deduct?",
+   "shown": [
+    "p101-5",
+    "p72-14",
+    "p126-2",
+    "p72-15",
+    "p72-2",
+    "p72-1",
+    "p101-16",
+    "p73-8"
+   ],
+   "raw": "{\"passage\": \"p101-5\", \"quote\": \"The total deduction cannot exceed two-thirds of the claimant’s earned income.\"}"
+  },
+  {
+   "q": "Can I deduct child care while I'm a student?",
+   "shown": [
+    "p119-10",
+    "p119-1",
+    "p126-2",
+    "p72-15",
+    "p101-5",
+    "p118-12",
+    "p72-1",
+    "p118-9"
+   ],
+   "raw": "{\"passage\": \"p119-1\", \"quote\": \"Students may deduct child-care expenses paid to allow them to attend either post-secondary or secondary school.\"}"
+  },
+  {
+   "q": "Which year do I claim the adoption credit?",
+   "shown": [
+    "p101-9",
+    "p10-13",
+    "p101-8",
+    "p119-9",
+    "p126-21",
+    "p126-22",
+    "p118-6",
+    "p101-11"
+   ],
+   "raw": "{\"passage\": \"p101-9\", \"quote\": \"The adoption expenses credit may be claimed in respect of a child only in the taxation year in which the adoption of the child is completed (i.e., the taxation year in which the adoption period ends).\"}"
+  },
+  {
+   "q": "My employer paid some of my adoption costs. Does that reduce the credit?",
+   "shown": [
+    "p118-5",
+    "p101-16",
+    "p126-3",
+    "p10-13",
+    "p202-3",
+    "p101-8",
+    "p101-9",
+    "p203-8"
+   ],
+   "raw": "{\"passage\": \"p101-16\", \"quote\": \"The total of all eligible adoption expenses for an eligible child must be reduced by any reimbursement or other form of assistance the adoptive parent is or was entitled to receive for these expenses. However, this reduction does not apply where the reimbursement or assistance is included in the individual’s income and is not deductible in calculating the individual’s taxable income.\"}"
+  },
+  {
+   "q": "What flat amount does the budget propose for adoption?",
+   "shown": [
+    "p10-7",
+    "p10-8",
+    "p10-13",
+    "p10-16",
+    "p8-2",
+    "p9-9",
+    "p12-2",
+    "p9-6"
+   ],
+   "raw": "{\"passage\": \"p10-13\", \"quote\": \"$1,200 per adopted child for the adoption expense credit in the year an adoption is completed by an eligible adoptive parent\"}"
+  },
+  {
+   "q": "How much tuition can I transfer to my parents?",
+   "shown": [
+    "p118-7",
+    "p118-8",
+    "p10-13",
+    "p126-2",
+    "p118-1",
+    "p118-5",
+    "p126-20",
+    "p35-2"
+   ],
+   "raw": "{\"passage\": \"p118-7\", \"quote\": \"If the student doesn’t have sufficient tax payable in the year to use these tax credits, up to $5,000 of the current year’s tuition amounts can be transferred to the student’s spouse or common-law partner, and in certain cases to the student’s parent or grandparent, or the student’s spouse or partner’s parent or grandparent, for use in their tax return.\"}"
+  },
+  {
+   "q": "Can I carry forward unused tuition credits?",
+   "shown": [
+    "p118-6",
+    "p119-14",
+    "p113-10",
+    "p33-16",
+    "p113-6",
+    "p118-5",
+    "p119-8",
+    "p118-3"
+   ],
+   "raw": "{\"decline\": \"No passage states whether unused tuition credits can be carried forward; p118-6 covers only the former education and textbook credits, and p119-8 only alludes to carryforward opportunities without giving the rule.\"}"
+  },
+  {
+   "q": "Do Canada Student Loans charge interest?",
+   "shown": [
+    "p118-13",
+    "p119-10",
+    "p118-12",
+    "p118-14",
+    "p119-6",
+    "p119-9",
+    "p119-14",
+    "p119-8"
+   ],
+   "raw": "{\"passage\": \"p118-13\", \"quote\": \"Effective April 1, 2023, interest was eliminated on Canada Student Loans and Canada Apprentice Loans.\"}"
+  },
+  {
+   "q": "Can I claim interest on a student line of credit?",
+   "shown": [
+    "p118-14",
+    "p119-9",
+    "p119-14",
+    "p119-8",
+    "p119-10",
+    "p118-13",
+    "p118-6",
+    "p118-8"
+   ],
+   "raw": "{\"passage\": \"p118-14\", \"quote\": \"Interest on a personal line of credit or a bank loan used to fund post-secondary education generally cannot be claimed.\"}"
+  },
+  {
+   "q": "How long can I carry forward student loan interest?",
+   "shown": [
+    "p119-14",
+    "p119-10",
+    "p118-13",
+    "p118-14",
+    "p119-9",
+    "p119-8",
+    "p118-12",
+    "p119-6"
+   ],
+   "raw": "{\"passage\": \"p119-14\", \"quote\": \"After graduation, if taxable income is too low to claim student loan interest credits, consider carrying them forward, as a five-year carryforward period is permitted.\"}"
+  },
+  {
+   "q": "Can I claim a laptop I bought for school?",
+   "shown": [
+    "p101-4",
+    "p119-1",
+    "p118-6",
+    "p118-2",
+    "p118-10",
+    "p33-12",
+    "p133-1",
+    "p34-15"
+   ],
+   "raw": "{\"passage\": \"p118-2\", \"quote\": \"Certain charges generally never qualify, regardless of the amount, such as student association fees, and amounts paid for property the student keeps such as laptops, tools or uniforms.\"}"
+  },
+  {
+   "q": "Is a research grant taxable?",
+   "shown": [
+    "p119-12",
+    "p118-11",
+    "p119-3",
+    "p119-13",
+    "p118-12",
+    "p192-13",
+    "p118-10",
+    "p192-15"
+   ],
+   "raw": "{\"passage\": \"p118-11\", \"quote\": \"Research grants must generally be included in income, but related expenses may be deducted.\"}"
+  },
+  {
+   "q": "Is a scholarship taxed for a part-time student?",
+   "shown": [
+    "p118-10",
+    "p118-2",
+    "p11-2",
+    "p11-1",
+    "p119-3",
+    "p119-11",
+    "p119-13",
+    "p118-12"
+   ],
+   "raw": "{\"passage\": \"p118-10\", \"quote\": \"For a part-time student, the exemption is limited to the cost of tuition and program-related materials, unless the student is eligible for the DTC or cannot study full time because of a mental or physical impairment.\"}"
+  },
+  {
+   "q": "My employer paid for my program. Is my scholarship still tax free?",
+   "shown": [
+    "p119-11",
+    "p118-10",
+    "p11-1",
+    "p11-2",
+    "p58-7",
+    "p119-13",
+    "p10-8",
+    "p119-10"
+   ],
+   "raw": "{\"passage\": \"p11-1\", \"quote\": \"Currently, a program does not qualify as a qualifying or specified educational program for purposes of the exemption if the student receives financial assistance for it from an arm’s-length person such as an employer.\"}"
+  },
+  {
+   "q": "Should a student file a tax return with no tax owing?",
+   "shown": [
+    "p119-7",
+    "p118-7",
+    "p11-12",
+    "p12-7",
+    "p181-11",
+    "p181-2",
+    "p192-5",
+    "p192-6"
+   ],
+   "raw": "{\"passage\": \"p119-7\", \"quote\": \"Students should file an income tax return even where no amount is owing.\"}"
+  },
+  {
+   "q": "What is the Canada training credit?",
+   "shown": [
+    "p118-4",
+    "p118-5",
+    "p119-6",
+    "p133-7",
+    "p133-9",
+    "p126-1",
+    "p9-9",
+    "p126-11"
+   ],
+   "raw": "{\"passage\": \"p118-4\", \"quote\": \"The Canada training credit is a refundable tax credit that assists eligible individuals who have either employment or business income to cover the cost of up to one-half of eligible tuition and fees associated with training.\"}"
+  },
+  {
+   "q": "Can I claim the fee for a trade licensing exam?",
+   "shown": [
+    "p119-15",
+    "p119-6",
+    "p118-1",
+    "p101-11",
+    "p118-8",
+    "p118-9",
+    "p118-2",
+    "p72-9"
+   ],
+   "raw": "{\"passage\": \"p119-15\", \"quote\": \"The tuition tax credit, discussed above, may also be available for those who have paid examination fees to an educational institution, professional association, provincial ministry or similar entity required to be licensed or certified as a tradesperson, to allow for the practice of the trade in Canada.\"}"
+  },
+  {
+   "q": "How much closer to school do I have to move to deduct moving expenses?",
+   "shown": [
+    "p119-3",
+    "p10-9",
+    "p101-4",
+    "p119-13",
+    "p119-1",
+    "p133-6",
+    "p119-4",
+    "p119-12"
+   ],
+   "raw": "{\"passage\": \"p119-3\", \"quote\": \"Generally, to qualify to deduct eligible moving expenses, the student’s new residence must be at least 40 km closer to the post-secondary institution they are attending, by the shortest normal route, than was their old residence.\"}"
+  },
+  {
+   "q": "Can I deduct moving costs for a summer job?",
+   "shown": [
+    "p119-3",
+    "p10-9",
+    "p119-13",
+    "p133-6",
+    "p119-4",
+    "p192-13",
+    "p118-11",
+    "p192-15"
+   ],
+   "raw": "{\"passage\": \"p119-3\", \"quote\": \"Moving expenses students incur for summer employment, or to run a business may be deductible from employment or self-employment income earned at their new location.\"}"
+  },
+  {
+   "q": "Who can claim home office expenses as an employee?",
+   "shown": [
+    "p72-8",
+    "p72-3",
+    "p72-1",
+    "p72-10",
+    "p10-16",
+    "p133-1",
+    "p113-12",
+    "p192-15"
+   ],
+   "raw": "{\"passage\": \"p72-3\", \"quote\": \"This is possible if you perform most of your employment duties from your home workspace, or you use the home workspace exclusively for job-related purposes and regularly for meetings with customers, clients or others.\"}"
+  },
+  {
+   "q": "Can I deduct mortgage interest if I work from home?",
+   "shown": [
+    "p72-9",
+    "p72-4",
+    "p72-3",
+    "p10-11",
+    "p113-13",
+    "p73-3",
+    "p72-8",
+    "p126-13"
+   ],
+   "raw": "{\"passage\": \"p72-9\", \"quote\": \"As a homeowner, you cannot deduct notional rent, mortgage interest, insurance or property tax, unless you’re a commission salesperson, in which case you may be able to deduct part of your insurance and property tax.\"}"
+  },
+  {
+   "q": "Can I deduct my home internet if I work from home?",
+   "shown": [
+    "p72-9",
+    "p72-4",
+    "p72-3",
+    "p10-11",
+    "p113-13",
+    "p207-2",
+    "p73-3",
+    "p72-8"
+   ],
+   "raw": "{\"passage\": \"p72-9\", \"quote\": \"In addition, beginning in 2020, eligible expenses include reasonable home internet access fees, but do not include internet connection fees or the lease cost of a modem or router.\"}"
+  },
+  {
+   "q": "What is the most a car can cost for capital cost allowance?",
+   "shown": [
+    "p72-12",
+    "p72-15",
+    "p8-5",
+    "p56-2",
+    "p34-8",
+    "p133-1",
+    "p133-7",
+    "p72-3"
+   ],
+   "raw": "{\"decline\": \"No passage states a maximum car cost for capital cost allowance; they only cover when car expenses and CCA may be claimed.\"}"
+  },
+  {
+   "q": "Can I deduct car expenses if I get a per-kilometre allowance?",
+   "shown": [
+    "p72-15",
+    "p72-12",
+    "p8-5",
+    "p72-1",
+    "p72-14",
+    "p133-1",
+    "p133-7",
+    "p72-13"
+   ],
+   "raw": "{\"passage\": \"p72-15\", \"quote\": \"You cannot deduct car expenses if you’re in receipt of a tax-free per-kilometre allowance, which is excluded from your income.\"}"
+  },
+  {
+   "q": "Can I deduct union dues?",
+   "shown": [
+    "p72-1",
+    "p12-4",
+    "p203-8",
+    "p203-3",
+    "p11-13",
+    "p203-4",
+    "p181-16",
+    "p9-8"
+   ],
+   "raw": "{\"passage\": \"p72-1\", \"quote\": \"Unless you earn commissions, your deductions are generally restricted to employment-related office rent, salary to an assistant, supplies, professional membership or union dues and, if certain conditions are met, car expenses.\"}"
+  },
+  {
+   "q": "Can commission salespeople deduct client meals?",
+   "shown": [
+    "p72-2",
+    "p10-16",
+    "p72-1",
+    "p72-3",
+    "p72-9",
+    "p73-7",
+    "p10-9",
+    "p34-10"
+   ],
+   "raw": "{\"passage\": \"p72-2\", \"quote\": \"When the promotion costs include the cost of meals and entertainment, you may only deduct 50%.\"}"
+  },
+  {
+   "q": "How much can a tradesperson deduct for temporary relocation?",
+   "shown": [
+    "p73-8",
+    "p73-3",
+    "p10-11",
+    "p73-7",
+    "p73-4",
+    "p10-9",
+    "p43-1",
+    "p43-2"
+   ],
+   "raw": "{\"passage\": \"p73-8\", \"quote\": \"Effective for 2026 and subsequent taxation years, you can claim up to $10,000 per year as a deduction in respect of all temporary relocations (combined) for a particular year.\"}"
+  },
+  {
+   "q": "What does the budget change for commission employees?",
+   "shown": [
+    "p10-16",
+    "p72-1",
+    "p11-13",
+    "p72-2",
+    "p207-30",
+    "p43-3",
+    "p35-1",
+    "p56-1"
+   ],
+   "raw": "{\"passage\": \"p10-16\", \"quote\": \"The budget proposes to eliminate the rules preventing commission employees from deducting travel and motor vehicle expenses under the general employee provisions when they also claim expenses under the commission employee rules.\"}"
+  },
+  {
+   "q": "Can I deduct a loss if I rent to family below market rent?",
+   "shown": [
+    "p43-11",
+    "p33-1",
+    "p43-6",
+    "p181-5",
+    "p72-8",
+    "p207-46",
+    "p73-3",
+    "p118-11"
+   ],
+   "raw": "{\"passage\": \"p43-11\", \"quote\": \"If you rent property to a relative or close friend at less than market rates, any rental loss you incur will likely be denied.\"}"
+  },
+  {
+   "q": "Can I deduct landscaping on a rental property?",
+   "shown": [
+    "p43-5",
+    "p181-5",
+    "p43-8",
+    "p181-6",
+    "p43-10",
+    "p34-16",
+    "p34-19",
+    "p181-10"
+   ],
+   "raw": "{\"passage\": \"p43-5\", \"quote\": \"Certain types of capital expenses are subject to special rules allowing them to be deducted in the year incurred, including landscaping costs and eligible disability alteration costs that improve access to or mobility within a property for a person with a mobility impairment.\"}"
+  },
+  {
+   "q": "What tax do I pay when I sell a rental property?",
+   "shown": [
+    "p43-7",
+    "p181-10",
+    "p181-5",
+    "p181-13",
+    "p43-10",
+    "p34-16",
+    "p34-19",
+    "p43-8"
+   ],
+   "raw": "{\"passage\": \"p43-7\", \"quote\": \"If you sell your rental property for more than its original cost, you have to report a capital gain to the extent that the proceeds exceed that cost. You may also have to pay tax on income that represents previously claimed CCA. If proceeds from the sale exceed the undepreciated capital cost of the property, the excess, up to the original cost, is taxed as recaptured depreciation in the year of sale.\"}"
+  },
+  {
+   "q": "Can the CRA deny my rental losses if I lose money every year?",
+   "shown": [
+    "p43-10",
+    "p181-10",
+    "p34-16",
+    "p43-11",
+    "p34-13",
+    "p34-9",
+    "p181-5",
+    "p181-6"
+   ],
+   "raw": "{\"passage\": \"p43-10\", \"quote\": \"If there is no expectation of profit from the rental property, for example, due to the presence of a personal or hobby element to the rental of the property, the losses may be denied.\"}"
+  },
+  {
+   "q": "How much is the lifetime capital gains exemption?",
+   "shown": [
+    "p33-1",
+    "p9-1",
+    "p34-20",
+    "p33-13",
+    "p34-8",
+    "p34-3",
+    "p33-12",
+    "p33-16"
+   ],
+   "raw": "{\"passage\": \"p33-1\", \"quote\": \"The 2026 maximum lifetime capital gains exemption (LCGE) available to shelter capital gains realized on the disposition of qualified farm or fishing property or QSBC shares (see below) is $1,275,000.\"}"
+  },
+  {
+   "q": "Can I use the capital gains exemption when I pass my farm to my child?",
+   "shown": [
+    "p34-1",
+    "p34-6",
+    "p33-1",
+    "p33-13",
+    "p33-10",
+    "p34-10",
+    "p33-11",
+    "p34-20"
+   ],
+   "raw": "{\"passage\": \"p34-1\", \"quote\": \"If you have farm and/or fishing property, you can transfer it to a child at any value between cost and fair market value. Consider transferring the property to your child at a value that will allow you to realize sufficient capital gains to use your exemption.\"}"
+  },
+  {
+   "q": "Can using the capital gains exemption trigger alternative minimum tax?",
+   "shown": [
+    "p33-13",
+    "p34-20",
+    "p33-16",
+    "p58-6",
+    "p33-1",
+    "p35-7",
+    "p34-3",
+    "p33-12"
+   ],
+   "raw": "{\"decline\": \"None of the passages mention alternative minimum tax or whether claiming the capital gains exemption can trigger it.\"}"
+  },
+  {
+   "q": "Can I defer a capital gain by reinvesting in another small business?",
+   "shown": [
+    "p9-4",
+    "p35-6",
+    "p35-10",
+    "p35-7",
+    "p35-1",
+    "p33-15",
+    "p33-6",
+    "p8-8"
+   ],
+   "raw": "{\"passage\": \"p35-6\", \"quote\": \"In addition to the capital gains exemption, you can elect to defer the gain realized on the disposition of certain small business investments if you reinvest the proceeds in other small businesses.\"}"
+  },
+  {
+   "q": "How much of the gain is exempt if I sell my business to an employee ownership trust?",
+   "shown": [
+    "p35-2",
+    "p35-1",
+    "p33-15",
+    "p34-3",
+    "p34-7",
+    "p8-8",
+    "p35-6",
+    "p35-5"
+   ],
+   "raw": "{\"passage\": \"p35-2\", \"quote\": \"Recent legislative amendments provide an exemption from tax on up to $10,000,000 in capital gains for individuals, excluding trusts, who sell a business to an employee ownership trust.\"}"
+  },
+  {
+   "q": "Is the employee ownership trust exemption permanent?",
+   "shown": [
+    "p35-1",
+    "p35-2",
+    "p35-3",
+    "p34-7",
+    "p113-3",
+    "p192-6",
+    "p181-1",
+    "p10-16"
+   ],
+   "raw": "{\"passage\": \"p35-3\", \"quote\": \"However, subsequent amendments have made it permanent.\"}"
+  },
+  {
+   "q": "What is the Canada Growth Incentive exemption?",
+   "shown": [
+    "p8-8",
+    "p8-9",
+    "p119-15",
+    "p119-6",
+    "p56-10",
+    "p8-10",
+    "p8-5",
+    "p43-3"
+   ],
+   "raw": "{\"passage\": \"p8-8\", \"quote\": \"The 2026 federal budget introduces an incentive that will allow a Canadian-resident individual to claim a tax exemption on capital gains realized on the disposition of qualifying shares of a qualifying corporation, up to a $15 million limit that applies separately to each individual in respect of each business.\"}"
+  },
+  {
+   "q": "Which businesses are excluded from the Canada Growth Incentive?",
+   "shown": [
+    "p8-11",
+    "p8-8",
+    "p35-2",
+    "p8-5",
+    "p56-8",
+    "p119-15",
+    "p8-10",
+    "p118-4"
+   ],
+   "raw": "{\"passage\": \"p8-11\", \"quote\": \"A qualifying business, which must be an active business, excludes several types of businesses, including businesses that provide consulting services; a professional practice of an accountant, lawyer, notary or physician or other health care practitioners; businesses operating in the agricultural, fishing, forestry, mining, financial, insurance, utilities, real estate, food and accommodation, arts, recreation or entertainment sectors; and a business operating under a licensing or franchising agreement.\"}"
+  },
+  {
+   "q": "What is the Productivity Mega Deduction?",
+   "shown": [
+    "p56-10",
+    "p8-4",
+    "p56-15",
+    "p8-5",
+    "p56-11",
+    "p56-2",
+    "p10-9",
+    "p34-10"
+   ],
+   "raw": "{\"passage\": \"p56-2\", \"quote\": \"The proposed deduction would provide for the immediate expensing of most categories of capital property acquired on or after September 15, 2026 that are available for use and included in a prescribed CCA class.\"}"
+  },
+  {
+   "q": "Can I expense a building under the Productivity Mega Deduction?",
+   "shown": [
+    "p8-5",
+    "p56-15",
+    "p56-10",
+    "p8-4",
+    "p43-6",
+    "p56-4",
+    "p10-16",
+    "p10-7"
+   ],
+   "raw": "{\"decline\": \"The only passage that mentions buildings (p56-4) is a list item that does not say whether those classes are included in or excluded from the Productivity Mega Deduction, and no other passage settles it.\"}"
+  },
+  {
+   "q": "What year end does a partnership have to use?",
+   "shown": [
+    "p58-6",
+    "p58-2",
+    "p58-3",
+    "p35-7",
+    "p9-5",
+    "p126-17",
+    "p43-2",
+    "p43-1"
+   ],
+   "raw": "{\"passage\": \"p58-2\", \"quote\": \"When a partnership has at least one individual partner, its year end must be December 31, except when the alternative method election is available (discussed below).\"}"
+  },
+  {
+   "q": "Do I have to report a foreign bank account?",
+   "shown": [
+    "p192-4",
+    "p11-9",
+    "p192-1",
+    "p192-12",
+    "p181-16",
+    "p11-8",
+    "p207-48",
+    "p192-13"
+   ],
+   "raw": "{\"passage\": \"p192-4\", \"quote\": \"Individuals with an interest in specified foreign property — such as shares, funds or deposits held in foreign bank accounts, and real property (other than personal-use property) — with an aggregate cost amount of at least CDN$100,000 at any time in the year must report and provide details of these holdings annually.\"}"
+  },
+  {
+   "q": "Do I have to report my US stocks to the CRA?",
+   "shown": [
+    "p181-2",
+    "p181-5",
+    "p181-1",
+    "p58-8",
+    "p207-48",
+    "p202-10",
+    "p202-3",
+    "p181-11"
+   ],
+   "raw": "{\"decline\": \"No passage addresses whether US stocks or other foreign property must be reported to the CRA; the passages cover US rental property, mandatory disclosure of tax planning transactions, instalments, source deductions and My Account.\"}"
+  },
+  {
+   "q": "Do I have to report a foreign vacation home I only use myself?",
+   "shown": [
+    "p181-1",
+    "p181-16",
+    "p192-4",
+    "p58-7",
+    "p11-9",
+    "p192-1",
+    "p118-7",
+    "p192-12"
+   ],
+   "raw": "{\"passage\": \"p192-4\", \"quote\": \"Individuals with an interest in specified foreign property — such as shares, funds or deposits held in foreign bank accounts, and real property (other than personal-use property) — with an aggregate cost amount of at least CDN$100,000 at any time in the year must report and provide details of these holdings annually.\"}"
+  },
+  {
+   "q": "When is Form T1135 due?",
+   "shown": [
+    "p181-16",
+    "p192-3",
+    "p11-9",
+    "p11-7",
+    "p12-4",
+    "p192-11",
+    "p207-40",
+    "p73-1"
+   ],
+   "raw": "{\"passage\": \"p181-16\", \"quote\": \"For an individual, the due date is the same as the due date of their T1 return.\"}"
+  },
+  {
+   "q": "How many days can I rent out my US home without reporting it to the IRS?",
+   "shown": [
+    "p181-2",
+    "p181-5",
+    "p181-1",
+    "p181-6",
+    "p181-3",
+    "p58-1",
+    "p181-11",
+    "p72-8"
+   ],
+   "raw": "{\"passage\": \"p181-5\", \"quote\": \"If the property is rented for fewer than 15 days during the year, the rental income is generally not required to be reported for US tax purposes, and rental expenses are generally not deductible.\"}"
+  },
+  {
+   "q": "How can I avoid the 30% US withholding tax on rent?",
+   "shown": [
+    "p181-2",
+    "p181-3",
+    "p181-11",
+    "p181-1",
+    "p181-5",
+    "p181-4",
+    "p181-12",
+    "p192-15"
+   ],
+   "raw": "{\"passage\": \"p181-3\", \"quote\": \"This US tax cost can be reduced by providing the tenants or agents with IRS Form W-8ECI to reduce or eliminate the up-front withholding tax, and by filing a note with the first US 1040NR tax return that states that the election is being made to tax the net rental income and provides details about the location and ownership of the property.\"}"
+  },
+  {
+   "q": "I just moved to Canada. Do I have to file Form T1135 for my first year?",
+   "shown": [
+    "p11-7",
+    "p11-9",
+    "p181-16",
+    "p192-18",
+    "p202-3",
+    "p192-6",
+    "p192-3",
+    "p181-3"
+   ],
+   "raw": "{\"passage\": \"p192-18\", \"quote\": \"Note that individuals are not required to file these information returns for the year in which they first become resident in Canada, although individuals who were resident in Canada in the past will be subject to these filing requirements in the year they resume Canadian resident status.\"}"
+  },
+  {
+   "q": "Can I stay in my home country's pension plan after I move to Canada?",
+   "shown": [
+    "p192-15",
+    "p192-13",
+    "p192-16",
+    "p207-7",
+    "p33-8",
+    "p119-3",
+    "p202-2",
+    "p113-13"
+   ],
+   "raw": "{\"passage\": \"p192-15\", \"quote\": \"In general, it is possible for an individual who moves to Canada as a result of an employer request and remains a member of the former employer’s pension plan in the employee’s home country to continue to participate in that pension plan for the first five years of Canadian residence.\"}"
+  },
+  {
+   "q": "What is the RRSP contribution limit?",
+   "shown": [
+    "p207-16",
+    "p119-7",
+    "p207-7",
+    "p113-10",
+    "p192-16",
+    "p113-9",
+    "p192-5",
+    "p202-2"
+   ],
+   "raw": "{\"decline\": \"No passage states the RRSP contribution limit; the passages only mention RRSPs in other contexts, such as receipts, filing to build room, and the HBP.\"}"
+  },
+  {
+   "q": "How much is the basic personal amount?",
+   "shown": [
+    "p8-3",
+    "p207-2",
+    "p181-6",
+    "p10-8",
+    "p181-16",
+    "p126-4",
+    "p8-2",
+    "p126-3"
+   ],
+   "raw": "{\"decline\": \"No passage states the basic personal amount; the amounts on page 126 relate to claims for other persons and a dependent's net income threshold.\"}"
+  },
+  {
+   "q": "What are the federal tax brackets?",
+   "shown": [
+    "p202-7",
+    "p118-3",
+    "p12-1",
+    "p181-12",
+    "p8-2",
+    "p126-4",
+    "p181-11",
+    "p203-7"
+   ],
+   "raw": "{\"decline\": \"No passage lists the federal income tax brackets or rates.\"}"
+  },
+  {
+   "q": "What is the penalty for filing my tax return late?",
+   "shown": [
+    "p203-9",
+    "p119-7",
+    "p12-7",
+    "p181-11",
+    "p11-12",
+    "p181-2",
+    "p192-5",
+    "p192-6"
+   ],
+   "raw": "{\"decline\": \"No passage states the penalty for filing a Canadian personal tax return late; the passages cover only instalment penalties, filing deadlines and US or information returns.\"}"
+  },
+  {
+   "q": "How much of a capital gain is taxable?",
+   "shown": [
+    "p34-20",
+    "p33-1",
+    "p33-16",
+    "p8-8",
+    "p33-13",
+    "p34-3",
+    "p34-9",
+    "p33-9"
+   ],
+   "raw": "{\"decline\": \"No passage states what portion of a capital gain is taxable (the inclusion rate); they cover only the capital gains exemption and related rules.\"}"
+  },
+  {
+   "q": "Do I pay tax when I sell my house?",
+   "shown": [
+    "p43-7",
+    "p207-27",
+    "p133-6",
+    "p33-15",
+    "p34-3",
+    "p72-8",
+    "p35-2",
+    "p119-9"
+   ],
+   "raw": "{\"decline\": \"No passage addresses tax on selling your own home; the closest one covers only the sale of a rental property.\"}"
+  },
+  {
+   "q": "Do I pay tax on an inheritance?",
+   "shown": [
+    "p192-14",
+    "p119-9",
+    "p119-8",
+    "p58-7",
+    "p203-5",
+    "p203-10",
+    "p119-15",
+    "p202-7"
+   ],
+   "raw": "{\"decline\": \"No passage says whether an inheritance is taxable to the recipient; p192-14 mentions inheritance only for the departure tax deemed disposition rule for short-term residents.\"}"
+  },
+  {
+   "q": "How are dividends taxed?",
+   "shown": [
+    "p34-18",
+    "p33-11",
+    "p181-12",
+    "p202-4",
+    "p126-1",
+    "p126-12",
+    "p181-3",
+    "p58-7"
+   ],
+   "raw": "{\"decline\": \"No passage explains how dividends are taxed; p34-18 only lists dividend income with gross-up as an item, and p33-11 only mentions dividends in relation to reducing a CNIL.\"}"
+  },
+  {
+   "q": "Can I deduct charitable donations?",
+   "shown": [
+    "p10-9",
+    "p34-10",
+    "p118-11",
+    "p34-15",
+    "p10-10",
+    "p10-8",
+    "p56-10",
+    "p35-8"
+   ],
+   "raw": "{\"decline\": \"None of the passages address whether charitable donations can be deducted or credited.\"}"
+  },
+  {
+   "q": "How much is the Canada child benefit?",
+   "shown": [
+    "p207-20",
+    "p207-34",
+    "p207-21",
+    "p101-14",
+    "p33-15",
+    "p101-5",
+    "p10-13",
+    "p207-2"
+   ],
+   "raw": "{\"decline\": \"No passage states the amount of the Canada child benefit; the only mention is that My Account shows its payments and account balance.\"}"
+  },
+  {
+   "q": "Can I split my pension income with my spouse?",
+   "shown": [
+    "p192-16",
+    "p192-13",
+    "p58-7",
+    "p192-15",
+    "p118-7",
+    "p126-5",
+    "p11-12",
+    "p126-19"
+   ],
+   "raw": "{\"decline\": \"None of the passages address splitting pension income with a spouse or common-law partner.\"}"
+  },
+  {
+   "q": "Can I deduct my commute to work?",
+   "shown": [
+    "p10-11",
+    "p73-3",
+    "p72-4",
+    "p73-4",
+    "p72-3",
+    "p126-13",
+    "p113-13",
+    "p10-9"
+   ],
+   "raw": "{\"decline\": \"No passage addresses whether ordinary commuting costs between home and work are deductible; the passages cover only temporary relocation, moving, home office and home renovation rules.\"}"
+  },
+  {
+   "q": "Who qualifies for the disability tax credit?",
+   "shown": [
+    "p113-12",
+    "p126-18",
+    "p101-5",
+    "p118-5",
+    "p10-12",
+    "p126-22",
+    "p113-6",
+    "p113-13"
+   ],
+   "raw": "{\"decline\": \"The passages mention DTC eligibility only as a condition for other credits and deductions; none states who qualifies for the disability tax credit.\"}"
+  },
+  {
+   "q": "Is child support taxable?",
+   "shown": [
+    "p181-13",
+    "p9-8",
+    "p181-14",
+    "p101-3",
+    "p119-15",
+    "p101-5",
+    "p34-1",
+    "p126-7"
+   ],
+   "raw": "{\"decline\": \"No passage addresses whether child support payments are taxable; the passages cover child-care expenses, caregiver credits and other topics only.\"}"
+  },
+  {
+   "q": "When do I have to register for GST/HST?",
+   "shown": [
+    "p207-21",
+    "p119-7",
+    "p72-13",
+    "p72-14",
+    "p207-40",
+    "p202-2",
+    "p113-2",
+    "p34-5"
+   ],
+   "raw": "{\"decline\": \"No passage states when a person must register for GST/HST; the passages only mention GST/HST in connection with credits, car costs and a form.\"}"
+  },
+  {
+   "q": "How long do I have to keep my tax records?",
+   "shown": [
+    "p9-13",
+    "p118-2",
+    "p35-2",
+    "p181-14",
+    "p10-7",
+    "p202-9",
+    "p181-2",
+    "p43-7"
+   ],
+   "raw": "{\"decline\": \"No passage states how long tax records must be kept; the passages only mention keeping receipts or documentation for specific claims.\"}"
+  },
+  {
+   "q": "When will I get my tax refund?",
+   "shown": [
+    "p9-9",
+    "p118-5",
+    "p118-4",
+    "p113-13",
+    "p181-12",
+    "p202-4",
+    "p126-1",
+    "p126-12"
+   ],
+   "raw": "{\"decline\": \"None of the passages say when a tax refund will be issued or received; they only cover refundable credits, withholding reductions and other topics.\"}"
+  }
+ ]
+}
