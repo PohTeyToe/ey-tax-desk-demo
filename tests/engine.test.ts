@@ -137,7 +137,7 @@ test("short answers state the conditions the visitor did not give", () => {
   assert.match(says("q-t1135").before, /mainly for rental income.*CDN\$100,000/);
   assert.match(says("q-t1135").after, /all your foreign property together cost CDN\$200,000 or less.*US\$150,000 could be over/);
   for (const a of Object.values(says("q-deadline")) as string[]) assert.match(a, /of the following year/);
-  for (const a of Object.values(says("q-moving")) as string[]) assert.match(a, /^Possibly.*full-time student.*40 km closer/);
+  for (const a of Object.values(says("q-moving")) as string[]) assert.match(a, /^Possibly, against taxable scholarships or grants.*full-time student.*40 km closer/);
 });
 
 test("Claude's saved runs answer the published questions, in order, and score what the page says", () => {
@@ -151,6 +151,15 @@ test("Claude's saved runs answer the published questions, in order, and score wh
   for (const r of claude) assert.deepEqual(counts(r), [16, 6, 2, 0, "scale"]);
   assert.equal(strictest(claude.map((r: any) => r.call)), "scale");
   assert.equal(saved.prompt, readFileSync(new URL("../pipeline/prompt.md", import.meta.url), "utf8"));
+});
+
+test("the page says how many passages Claude read: up to 8, and fewer for two questions", () => {
+  for (const r of saved.runs) {
+    assert.ok([...r.check, ...r.examples].every((a: any) => a.shown.length >= 1 && a.shown.length <= 8));
+    assert.deepEqual(r.check.filter((a: any) => a.shown.length < 8).map((a: any) => a.shown.length), [1, 3]);
+  }
+  assert.match(html, /passages Claude reads, up to 8\..*Search finds up to 8 passages/);
+  assert.match(readme, /up to 8 passages for each question.*1 for the CPP question and 3 for the vet bills/);
 });
 
 test("the numbers written into the page are the measured ones", () => {

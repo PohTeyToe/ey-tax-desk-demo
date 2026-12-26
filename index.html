@@ -95,7 +95,7 @@
       <div class="pairs" id="pairs" role="group" aria-label="The 24 questions"></div>
       <div class="versus" id="versus" aria-live="polite"></div>
       <p class="rule"><b>The rule:</b> <span id="ruleText"></span></p>
-      <p class="fine">Right means the cited sentence is on the expected page and holds the expected words. One person wrote the questions and both systems, so 24 is a start, not proof. The word search also picks the 8 passages Claude reads. It missed the line on holding shares for 24 months and the one-word line "Wheelchair", so Claude declined both.</p>
+      <p class="fine">Right means the cited sentence is on the expected page and holds the expected words. One person wrote the questions and both systems, so 24 is a start, not proof. The word search also picks the passages Claude reads, up to 8. It missed the line on holding shares for 24 months and the one-word line "Wheelchair", so Claude declined both.</p>
     </section>
 
     <section class="band alt" id="typeSec">
@@ -121,7 +121,7 @@
     <section class="band" id="howSec">
       <h2>How an answer is made</h2>
       <ol class="steps">
-        <li><b>Search finds 8 passages</b><span id="stepSearch"></span></li>
+        <li><b>Search finds up to 8 passages</b><span id="stepSearch"></span></li>
         <li><b>Claude quotes or declines</b><span>It may use only those passages.</span></li>
         <li><b>Code checks the quote</b><span>Words that are not in the passage are rejected.</span></li>
         <li><b>Code checks the budget pages</b><span>Twelve items, matched by their own words.</span></li>

@@ -24,7 +24,7 @@ The rule: scale if no answer is wrong and at least 80% of the answerable questio
 
 Claude's two mistaken declines:
 
-- **Holding shares for 24 months.** The word search did not put the right passage among the 8 it handed over. Better search is the next thing to fix.
+- **Holding shares for 24 months.** The word search did not put the right passage among the 8 it handed over for this question. Better search is the next thing to fix.
 - **Wheelchair.** The guide lists "Wheelchair" as a one-word bullet, and the search skips lines that short. Claude never saw it. The word search cites a line about altering a vehicle, which is wrong.
 
 What this does not show: one person wrote the questions, the expected clauses and both systems. 24 questions are few. Three runs that agree show that Claude is steady, not that the questions are good ones.
@@ -32,7 +32,7 @@ What this does not show: one person wrote the questions, the expected clauses an
 ## How the Claude runs were made
 
 - `pipeline/claude-run.ts` calls the signed-in Claude Code CLI (`claude -p`), model `claude-opus-5-6`, high effort, on December 24, 2026. No API key.
-- The word search picks 8 passages for each question. Claude gets the question, those passages and `pipeline/prompt.md`. It never gets the expected clause. Each question is a separate call with no tools. The CLI adds a short note of its own, such as the date and system type.
+- The word search picks up to 8 passages for each question. Two questions got fewer, because fewer matched: 1 for the CPP question and 3 for the vet bills. Claude gets the question, those passages and `pipeline/prompt.md`. It never gets the expected clause. Each question is a separate call with no tools. The CLI adds a short note of its own, such as the date and system type.
 - `public/data/claude.json` holds every reply as it came, with the model, prompt, date, start times and passages shown.
 - Code checks each quote. It must be in a passage Claude was shown, word for word. Only curly quotes and spacing are evened out. A quote that fails counts as wrong. None failed.
 - A right answer means the same for both systems: the cited sentence is on the expected page and holds the expected words.
