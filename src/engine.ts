@@ -282,6 +282,9 @@ export type Saved = {
   runs: { started: string; check: SavedAnswer[]; examples: SavedAnswer[] }[];
 };
 
+/** The extra questions, asked once each. They are not part of the check. */
+export type More = Omit<Saved, "runs"> & { started: string; calls: number; answers: SavedAnswer[] };
+
 /** The user message for one question. The rules are in pipeline/prompt.md. */
 export const message = (q: string, shown: Passage[]) =>
   `Question: ${q}\n\n` + shown.map((p) => `[${p.id}] page ${p.page}${p.section ? `, ${p.section}` : ""}\n${p.text}`).join("\n\n");
