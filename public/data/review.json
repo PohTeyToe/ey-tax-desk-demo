@@ -1,0 +1,383 @@
+[
+ {
+  "q": "Can I base my instalments on what I expect to owe this year?",
+  "hide": "The quote speaks of \"the third alternative\" and never says what that is."
+ },
+ {
+  "q": "How do I change my address with the CRA?",
+  "hide": "The quote names the task and never says how or where to do it."
+ },
+ {
+  "q": "Where can I ask the CRA to cancel interest and penalties?",
+  "hide": "The quote names the request and never says where to make it."
+ },
+ {
+  "q": "Do I have to pay the CRA electronically?",
+  "missed": {
+   "passage": "p203-6",
+   "page": 203,
+   "sentences": [
+    0
+   ],
+   "quote": "electronic payments are required for income tax remittances over $10,000."
+  }
+ },
+ {
+  "q": "How do I get less tax taken off my paycheque?",
+  "missed": {
+   "passage": "p202-3",
+   "page": 202,
+   "sentences": [
+    0
+   ],
+   "quote": "You must complete and file Form T1213, Request to Reduce Tax Deductions at Source."
+  }
+ },
+ {
+  "q": "When would the higher instalment threshold start?",
+  "missed": {
+   "passage": "p12-3",
+   "page": 12,
+   "sentences": [
+    0
+   ],
+   "quote": "This measure will apply to taxation years beginning on or after January 1, 2028."
+  }
+ },
+ {
+  "q": "Are hearing aid batteries a medical expense?",
+  "missed": {
+   "passage": "p133-14",
+   "page": 133,
+   "sentences": [
+    0
+   ],
+   "quote": "Batteries for hearing aids"
+  }
+ },
+ {
+  "q": "Can I claim incontinence products as a medical expense?",
+  "missed": {
+   "passage": "p133-10",
+   "page": 133,
+   "sentences": [
+    0
+   ],
+   "quote": "Diapers"
+  }
+ },
+ {
+  "q": "Can I claim a service dog as a medical expense?",
+  "missed": {
+   "passage": "p133-9",
+   "page": 133,
+   "sentences": [
+    0
+   ],
+   "quote": "Specially trained animals that assist individuals who are deaf, blind or suffer from certain illnesses"
+  }
+ },
+ {
+  "q": "Who can claim the home accessibility tax credit?",
+  "missed": {
+   "passage": "p126-17",
+   "page": 126,
+   "sentences": [
+    0
+   ],
+   "quote": "Are 65 years of age or older at the end of the year"
+  },
+  "hint": "It is one of four criteria listed there."
+ },
+ {
+  "q": "Is there a tax credit for building a suite for my parents?",
+  "missed": {
+   "passage": "p113-13",
+   "page": 113,
+   "sentences": [
+    1
+   ],
+   "quote": "The renovation must be carried out to create a secondary unit in a home that allows either a senior or a disabled adult to live with their qualifying relation"
+  }
+ },
+ {
+  "q": "Can I carry forward unused tuition credits?",
+  "missed": {
+   "passage": "p118-8",
+   "page": 118,
+   "sentences": [
+    0
+   ],
+   "quote": "can be carried forward and used by the student in a subsequent year"
+  }
+ },
+ {
+  "q": "What is the most a car can cost for capital cost allowance?",
+  "missed": {
+   "passage": "p72-13",
+   "page": 72,
+   "sentences": [
+    0
+   ],
+   "quote": "The total cost of a car on which you can claim CCA is generally restricted to $39,000"
+  }
+ },
+ {
+  "q": "Can using the capital gains exemption trigger alternative minimum tax?",
+  "missed": {
+   "passage": "p33-14",
+   "page": 33,
+   "sentences": [
+    0
+   ],
+   "quote": "If you claim the capital gains exemption, it may give rise to an AMT liability."
+  }
+ },
+ {
+  "q": "Can I expense a building under the Productivity Mega Deduction?",
+  "missed": {
+   "passage": "p56-3",
+   "page": 56,
+   "sentences": [
+    0
+   ],
+   "quote": "Certain classes of capital property would not be eligible, including;"
+  },
+  "hint": "The next line lists Class 1 buildings."
+ },
+ {
+  "q": "Do I have to report my US stocks to the CRA?",
+  "missed": {
+   "passage": "p11-7",
+   "page": 11,
+   "sentences": [
+    1
+   ],
+   "quote": "includes tangible property situated outside Canada, shares of nonresident corporations"
+  }
+ },
+ {
+  "q": "Can I claim a wheelchair as a medical expense?",
+  "missed": {
+   "passage": "p133-13",
+   "page": 133,
+   "sentences": [
+    0
+   ],
+   "quote": "Wheelchair"
+  }
+ },
+ {
+  "q": "How long must I hold small business shares before claiming the capital gains exemption?",
+  "missed": {
+   "passage": "p33-17",
+   "page": 33,
+   "sentences": [
+    0
+   ],
+   "quote": "throughout the immediately preceding 24 months"
+  }
+ },
+ {
+  "q": "When is my personal tax return due?",
+  "changes": "deadline",
+  "note": {
+   "passage": "p11-13",
+   "page": 11,
+   "sentences": [
+    0
+   ],
+   "quote": "The budget proposes to change the T1 return filing deadline and balance due dates from April 30 to May 15 for all individuals"
+  }
+ },
+ {
+  "q": "When is my return due if my spouse is self-employed?",
+  "changes": "deadline",
+  "note": {
+   "passage": "p11-13",
+   "page": 11,
+   "sentences": [
+    0
+   ],
+   "quote": "The budget proposes to change the T1 return filing deadline and balance due dates from April 30 to May 15 for all individuals"
+  }
+ },
+ {
+  "q": "How much tax can I owe in Québec before I have to pay instalments?",
+  "changes": "instalments",
+  "note": {
+   "passage": "p12-2",
+   "page": 12,
+   "sentences": [
+    0
+   ],
+   "quote": "The 2026 federal budget proposes to increase the instalment threshold from $3,000 to $7,500 for individuals resident outside Québec"
+  }
+ },
+ {
+  "q": "What if I miss the deadline to object to my assessment?",
+  "changes": "objections",
+  "note": {
+   "passage": "p12-8",
+   "page": 12,
+   "sentences": [
+    1
+   ],
+   "quote": "Individuals will no longer be able to apply for an extension of time if they miss the deadline."
+  }
+ },
+ {
+  "q": "How long do I have to object to my tax assessment?",
+  "changes": "objections",
+  "note": {
+   "passage": "p12-8",
+   "page": 12,
+   "sentences": [
+    0
+   ],
+   "quote": "The budget proposes to extend this deadline to the later of one year after the day the notice of assessment is sent and two years from the T1 return filing due date"
+  }
+ },
+ {
+  "q": "Do I need receipts to claim medical expenses?",
+  "changes": "medical",
+  "note": {
+   "passage": "p9-14",
+   "page": 9,
+   "sentences": [
+    0
+   ],
+   "quote": "The 2026 federal budget proposes to simplify the METC by reducing the documentation requirements for certain eligible expenses by:"
+  }
+ },
+ {
+  "q": "How much is the home accessibility tax credit?",
+  "changes": "flat",
+  "note": {
+   "passage": "p10-12",
+   "page": 10,
+   "sentences": [
+    0
+   ],
+   "quote": "$1,000 for the home accessibility credit in respect of qualifying home renovation or alteration expenses"
+  }
+ },
+ {
+  "q": "What is the most I can claim for adopting a child this year?",
+  "changes": "flat",
+  "note": {
+   "passage": "p10-13",
+   "page": 10,
+   "sentences": [
+    0
+   ],
+   "quote": "$1,200 per adopted child for the adoption expense credit in the year an adoption is completed by an eligible adoptive parent"
+  }
+ },
+ {
+  "q": "How much can a tradesperson deduct for temporary relocation?",
+  "changes": "flat",
+  "note": {
+   "passage": "p10-11",
+   "page": 10,
+   "sentences": [
+    0
+   ],
+   "quote": "$1,500 per year for the labour mobility deduction in respect of eligible tradespeople and apprentices working in the construction industry who undertake an eligible temporary relocation"
+  }
+ },
+ {
+  "q": "My employer paid for my program. Is my scholarship still tax free?",
+  "changes": "scholarship",
+  "note": {
+   "passage": "p11-2",
+   "page": 11,
+   "sentences": [
+    0
+   ],
+   "quote": "The 2026 federal budget proposes to allow a program to qualify even if a student received financial assistance from an arm’s-length person."
+  }
+ },
+ {
+  "q": "Do I have to report a foreign bank account?",
+  "changes": "t1135",
+  "note": {
+   "passage": "p11-9",
+   "page": 11,
+   "sentences": [
+    0
+   ],
+   "quote": "The budget proposes to increase the total cost of the specified foreign property threshold, above which Form T1135 must be filed, from $100,000 to $200,000"
+  }
+ },
+ {
+  "q": "Is Budget 2026 changing the tax filing deadline?",
+  "proposal": {
+   "from": 2027,
+   "label": "2027 and later"
+  }
+ },
+ {
+  "q": "Could business owners make one instalment payment a year under the budget?",
+  "proposal": {
+   "from": 2028,
+   "label": "2028 and later"
+  }
+ },
+ {
+  "q": "How would the budget change the deadline to object?",
+  "proposal": {
+   "from": null,
+   "label": "three months after the law passes"
+  }
+ },
+ {
+  "q": "Would the budget make the caregiver credit refundable?",
+  "proposal": {
+   "from": 2027,
+   "label": "2027 and later"
+  }
+ },
+ {
+  "q": "What flat amount does the budget propose for adoption?",
+  "proposal": {
+   "from": 2027,
+   "label": "2027 and later"
+  }
+ },
+ {
+  "q": "How much is the budget's flat amount for a service dog?",
+  "proposal": {
+   "from": 2027,
+   "label": "2027 and later"
+  }
+ },
+ {
+  "q": "What does the budget change for commission employees?",
+  "proposal": {
+   "from": 2027,
+   "label": "2027 and later"
+  }
+ },
+ {
+  "q": "What is the Canada Growth Incentive exemption?",
+  "proposal": {
+   "from": 2026,
+   "label": "shares issued from November 5, 2026"
+  }
+ },
+ {
+  "q": "Which businesses are excluded from the Canada Growth Incentive?",
+  "proposal": {
+   "from": 2026,
+   "label": "shares issued from November 5, 2026"
+  }
+ },
+ {
+  "q": "What is the Productivity Mega Deduction?",
+  "proposal": {
+   "from": 2026,
+   "label": "property acquired after September 14, 2026"
+  }
+ }
+]

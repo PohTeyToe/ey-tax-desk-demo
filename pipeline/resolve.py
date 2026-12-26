@@ -1,4 +1,4 @@
-"""Pin every quote in pipeline/desk.json to a passage and sentence of the guide.
+"""Pin every quote in pipeline/desk.json and pipeline/review.json to a passage and sentence of the guide.
 
 Exits 1 if any quote is not found word for word in corpus.json, so the page
 can never show a citation the guide does not contain.
@@ -51,6 +51,15 @@ def main():
             item["today"] = pin(item["today"])
         if "proposals" in item:
             item["proposals"] = [{"term": p["term"], **(pin(p["quote"]) or {})} for p in item["proposals"]]
+    # What a person found on reading Claude's saved replies against the guide. A question with no entry was
+    # quoted or declined correctly, and no Budget 2026 item changes the rule it quotes.
+    review = json.loads((ROOT / "pipeline/review.json").read_text(encoding="utf-8"))
+    items = {i["id"]: i for i in desk["items"]}
+    for r in review:
+        if "missed" in r:
+            r["missed"] = pin(r["missed"])
+        if "changes" in r:
+            r["note"] = pin(r.pop("quote")) if "quote" in r else items[r["changes"]]["feature"][0]
     if bad:
         print("NOT FOUND in the guide text:")
         for b in bad:
@@ -63,6 +72,7 @@ def main():
                 sys.exit(f"Error check expects words page {r['page']} does not have: {r['has']}")
     (ROOT / "public/data/check.json").write_text(json.dumps(check, ensure_ascii=False, indent=1), encoding="utf-8")
     (ROOT / "public/data/desk.json").write_text(json.dumps(desk, ensure_ascii=False, indent=1), encoding="utf-8")
+    (ROOT / "public/data/review.json").write_text(json.dumps(review, ensure_ascii=False, indent=1), encoding="utf-8")
     n = sum(len(i["feature"]) + len(i["chapter"]) + len(i.get("proposals", [])) + ("today" in i) for i in desk["items"])
     print(f"{n} quotes pinned to the guide, {len(desk['questions'])} questions")
 

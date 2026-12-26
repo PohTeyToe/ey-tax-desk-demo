@@ -2,8 +2,9 @@
 
 Usage: python pipeline/clips.py <path-to-guide.pdf>   (after resolve.py)
 
-Reads the passages pinned in public/data/desk.json and writes public/clips/<id>.webp
-plus public/data/clips.json (size in points and highlight boxes per sentence).
+Reads the passages pinned in public/data/desk.json and review.json, and those Claude quoted in the saved
+replies the page shows. Writes public/clips/<id>.webp plus public/data/clips.json (size in points and
+highlight boxes per sentence).
 Only quoted passages are cut out. No full page is written.
 """
 import json
@@ -22,7 +23,12 @@ def main(pdf_path):
     desk = json.loads((ROOT / "public/data/desk.json").read_text(encoding="utf-8"))
     pins = [p for i in desk["items"] for p in
             i["feature"] + i["chapter"] + i.get("proposals", []) + ([i["today"]] if "today" in i else [])]
-    wanted = {p["passage"] for p in pins}
+    data = {f: json.loads((ROOT / f"public/data/{f}.json").read_text(encoding="utf-8")) for f in ("review", "claude", "more")}
+    pins += [r[k] for r in data["review"] for k in ("missed", "note") if k in r]
+    hidden = {r["q"] for r in data["review"] if "hide" in r}
+    first = data["claude"]["runs"][0]
+    said = [json.loads(a["raw"]) for a in first["check"] + first["examples"] + data["more"]["answers"] if a["q"] not in hidden]
+    wanted = {p["passage"] for p in pins} | {r["passage"] for r in said if "passage" in r}
     out = ROOT / "public/clips"
     out.mkdir(parents=True, exist_ok=True)
     for old in out.glob("*.webp"):
