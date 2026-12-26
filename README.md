@@ -10,19 +10,22 @@ Built by Abdallah Safi ([PohTeyToe](https://github.com/PohTeyToe), [LinkedIn](ht
 
 | 24 questions | Cited right | Rightly declined | Declined by mistake | Wrong | Call |
 | --- | --- | --- | --- | --- | --- |
-| Word search (baseline) | 11 of 18 | 5 of 6 | 2 | 6 | **Stop** |
+| Word search (baseline), corrected | 10 of 18 | 5 of 6 | 2 | 7 | **Stop** |
+| Word search (baseline), as first published | 11 of 18 | 5 of 6 | 2 | 6 | **Stop** |
 | Claude Opus 5.6, run 1 | 16 of 18 | 6 of 6 | 2 | 0 | **Scale** |
 | Claude Opus 5.6, run 2 | 16 of 18 | 6 of 6 | 2 | 0 | **Scale** |
 | Claude Opus 5.6, run 3 | 16 of 18 | 6 of 6 | 2 | 0 | **Scale** |
 
 The rule: scale if no answer is wrong and at least 80% of the answerable questions are cited right. Stop if more than 1 in 5 answers are wrong. Iterate in between. The rule was set before Claude's first run.
 
+**One expected answer was corrected on December 26, 2026, after the results were known.** The word search was first published at 11 of 18 cited right and 6 wrong. For "Can I claim a wheelchair as a medical expense?" the expected words were "heelchair", so a line about altering a vehicle passed. The guide's own entry is the one-word bullet "Wheelchair" on page 133, and that is now the expected answer. The word search is at 10 of 18 and 7 wrong, still Stop. Claude's counts are the same with either answer.
+
 **Scale here means one step:** a pilot with tax staff on their own questions, with a person checking every quote. Not clients yet.
 
 Claude's two mistaken declines:
 
 - **Holding shares for 24 months.** The word search did not put the right passage among the 8 it handed over. Better search is the next thing to fix.
-- **Wheelchair.** The guide lists "Wheelchair" as a one-word bullet, and the search skips lines that short. The word search is scored right here, but on a line about altering a vehicle, which is generous.
+- **Wheelchair.** The guide lists "Wheelchair" as a one-word bullet, and the search skips lines that short. Claude never saw it. The word search cites a line about altering a vehicle, which is wrong.
 
 What this does not show: one person wrote the questions, the expected clauses and both systems. 24 questions are few. Three runs that agree show that Claude is steady, not that the questions are good ones.
 
@@ -35,7 +38,7 @@ What this does not show: one person wrote the questions, the expected clauses an
 - A right answer means the same for both systems: the cited sentence is on the expected page and holds the expected words.
 - The site only reads the saved file. It never calls a model.
 
-`pipeline/check.json` (questions, expected clauses, rule) has not changed since it was added. The history shows it was committed before the first published result, but only minutes before, so it does not prove the order of the work. The Claude prompt and scoring were committed seconds before the runs started.
+`pipeline/check.json` holds the questions, expected clauses and rule. Since it was added, one thing in it has changed: the expected answer for the wheelchair question, on December 26, 2026, after the results were known. The old answer is kept next to the new one. The history shows the file was first committed before the first published result, but only minutes before, so it does not prove the order of the work. The Claude prompt and scoring were committed seconds before the runs started.
 
 ## The Budget 2026 check
 
@@ -47,7 +50,7 @@ Budget 2026 was tabled on November 5, 2026, close to the guide's deadline. EY's 
 
 ## The "Try the word search I stopped" box
 
-This is the word search, not Claude. It shows a sentence only when that one sentence holds every key word typed, and stamps it "Words match, unchecked". Otherwise it declines.
+This is the word search, not Claude. It looks at one sentence, the closest it finds. It shows that sentence only when it holds every key word typed, and stamps it "Words match, unchecked". Otherwise it declines, even if another sentence holds them all.
 
 `tests/typed.json` has 48 questions written after that rule was fixed and before they were run. Measured once, with no change to the rule since:
 
@@ -100,5 +103,6 @@ python pipeline/clips.py path/to/guide.pdf     # cut-outs of the quoted passages
 node pipeline/claude-run.ts 3                  # needs a signed-in Claude Code CLI
 ```
 
+- `pipeline/numbers.ts`: fills the scores and the example buttons into `index.html` when it is built, from the saved results.
 - `src/engine.ts`: word search, quote check, budget check, scoring.
 - `src/main.ts`: the page.

@@ -17,6 +17,7 @@
   <meta property="og:image:alt" content="Page 202 says $3,000. Page 12 says $7,500. Both are right. Tax Desk by Abdallah Safi, unofficial." />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='3' width='24' height='26' rx='3' fill='%23fff' stroke='%232e2e38' stroke-width='2'/%3E%3Crect x='8' y='12' width='16' height='5' fill='%23ffe600'/%3E%3C/svg%3E" />
+  <script>document.documentElement.className = "js";</script>
 </head>
 <body>
   <a class="skip" href="#desk">Skip to the desk</a>
@@ -27,25 +28,26 @@
 
   <main>
     <section class="hero">
-      <div class="hero-copy">
-        <p class="kicker">Built by <a href="https://github.com/PohTeyToe" target="_blank" rel="noopener">Abdallah Safi</a> (<a href="https://www.linkedin.com/in/abdallah-safi" target="_blank" rel="noopener">LinkedIn</a>) as a work sample for EY's Forward Deployed Engineer role, Rapid Innovation Lab</p>
+      <div class="hero-copy" id="intro">
+        <p class="kicker">Built by <a href="https://github.com/PohTeyToe" target="_blank" rel="noopener">Abdallah Safi</a> <span class="wide">(<a href="https://www.linkedin.com/in/abdallah-safi" target="_blank" rel="noopener">LinkedIn</a>) </span>as a work sample for EY's Forward Deployed Engineer role, Rapid Innovation Lab</p>
         <h1><span>Page 202 says <b class="hl">$3,000</b>.</span> <span>Page 12 says <b class="hl">$7,500</b>.</span> <span>Both are right.</span></h1>
-        <p class="sub">In <a id="srcLink" target="_blank" rel="noopener">EY's 2026-27 tax guide</a>, one is today's instalment rule and the other is Budget 2026's proposal for 2028. A good answer needs both. I gave two systems the same 24 questions: quote the guide or decline.</p>
+        <p class="sub" id="sub">In <a id="srcLink" target="_blank" rel="noopener">EY's 2026-27 tax guide</a>, one is today's instalment rule and the other is Budget 2026's proposal for 2028. A good answer needs both. <span id="setup">I gave two systems the same 24 questions: quote the guide or decline.</span></p>
         <div class="result" id="result">
-          <div class="sys"><b>Word search</b><span class="call stop">Stop</span>
+          <div class="sys"><b>Word search</b><span class="call {{word.call}}">{{word.call}}</span>
             <div class="cells" id="cellsWord" aria-hidden="true"></div>
-            <p id="sumWord">11 of 18 cited right, 5 of 6 rightly declined, <b>6 wrong</b></p></div>
-          <div class="sys"><b>Claude Opus 5.6</b><span class="call scale">Scale</span>
+            <p id="sumWord">{{word.right}}, <b>{{word.wrong}}</b>. {{word.missed}}.</p></div>
+          <div class="sys"><b>Claude Opus 5.6</b><span class="call {{claude.call}}">{{claude.call}}</span>
             <div class="cells" id="cellsClaude" aria-hidden="true"></div>
-            <p id="sumClaude">16 of 18 cited right, 6 of 6 rightly declined, <b>0 wrong</b></p></div>
+            <p id="sumClaude">{{claude.right}}, <b>{{claude.wrong}}</b>. {{claude.missed}}.</p></div>
           <p class="next"><b>Scale here means one step:</b> pilot Claude with tax staff on their own questions. A person checks every quote. No clients yet.</p>
           <p class="fine">Claude: 3 saved runs, <span id="runDate">December 24, 2026</span>, same counts each time. The rule was set before Claude's first run.</p>
+          <p class="fine" id="correction">Word search was first published at {{first.right}} of {{answerable}} right, {{first.wrong}} wrong. I corrected one expected answer (wheelchair) on {{corrected}}, after the results were known.</p>
         </div>
       </div>
 
       <div class="desk" id="desk" aria-label="Tax desk">
-        <div class="askbar"><span class="ask-label" aria-hidden="true">Q</span><div class="ask-text" id="askText"></div></div>
-        <div class="qchips" id="qchips" role="group" aria-label="Example questions"></div>
+        <div class="askbar" id="askbar"><span class="ask-label" aria-hidden="true">Q</span><div class="ask-text" id="askText"></div></div>
+        <div class="qchips" id="qchips" role="group" aria-label="Example questions">{{chips}}</div>
         <div class="table" id="table">
           <div class="sheetwrap">
             <figure class="sheet" id="sheet">
@@ -64,12 +66,28 @@
             <div class="answer" id="answer" aria-live="polite"></div>
           </div>
         </div>
-        <div class="controls">
-          <div class="ctl" role="group" aria-label="Tax year"><span class="ctl-lab">Your tax year</span><div class="seg" id="years"></div></div>
+        <div class="controls" id="controls">
+          <div class="ctl" id="yearCtl" role="group" aria-label="Tax year"><span class="ctl-lab">Your tax year</span><div class="seg" id="years"><button type="button" data-y="2026">2026</button><button type="button" data-y="2027">2027</button><button type="button" data-y="2028">2028</button></div></div>
           <p class="saved-note">Claude picked the quote in a saved run. Your browser checks it is in the guide. Code adds the budget note.</p>
         </div>
       </div>
     </section>
+    <script>
+      // One column: the desk comes before the scoreboard and the years sit under the question. The elements move,
+      // not just their looks, so reading and tab order match the screen. The hero stays hidden until this has run, so nothing is seen moving.
+      (() => {
+        const $ = (id) => document.getElementById(id), narrow = matchMedia("(max-width: 1100px)");
+        const place = () => {
+          const focused = document.activeElement;
+          if (narrow.matches) { $("desk").after($("result")); $("result").prepend($("setup")); $("askbar").after($("yearCtl")); }
+          else { $("intro").append($("result")); $("sub").append($("setup")); $("controls").prepend($("yearCtl")); }
+          if (focused !== document.activeElement) focused.focus({ preventScroll: true });
+        };
+        place();
+        document.querySelector(".hero").classList.add("placed");
+        narrow.addEventListener("change", place);
+      })();
+    </script>
 
     <section class="band" id="checkSec">
       <h2>Same question, both systems</h2>
@@ -77,7 +95,7 @@
       <div class="pairs" id="pairs" role="group" aria-label="The 24 questions"></div>
       <div class="versus" id="versus" aria-live="polite"></div>
       <p class="rule"><b>The rule:</b> <span id="ruleText"></span></p>
-      <p class="fine">Right means the cited sentence is on the expected page and holds the expected words. One person wrote the questions and both systems, so 24 is a start, not proof. The word search also picks the 8 passages Claude reads. It missed the one on holding shares for 24 months, so Claude declined.</p>
+      <p class="fine">Right means the cited sentence is on the expected page and holds the expected words. One person wrote the questions and both systems, so 24 is a start, not proof. The word search also picks the 8 passages Claude reads. It missed the line on holding shares for 24 months and the one-word line "Wheelchair", so Claude declined both.</p>
     </section>
 
     <section class="band alt" id="typeSec">
@@ -113,7 +131,8 @@
         <ul>
           <li><b>Real:</b> every clause is EY's text from the public PDF. Claude's replies are saved as they came, with the <a href="https://github.com/PohTeyToe/ey-tax-desk-demo/blob/main/pipeline/prompt.md" target="_blank" rel="noopener">prompt</a>. The word search, quote check and budget check run in your browser.</li>
           <li><b>Written by hand:</b> the questions, the expected clauses and the short answers per year. No tax professional checked them.</li>
-          <li><b>Limits:</b> it reads <span id="nPages">24</span> of 228 pages and not EY Tax Alert 2026 No. 48. The word search scores one wheelchair question right on a line about altering a vehicle. Budget items are proposals, not law.</li>
+          <li><b>Limits:</b> it reads <span id="nPages">24</span> of 228 pages and not EY Tax Alert 2026 No. 48. Budget items are proposals, not law.</li>
+          <li><b>One corrected answer:</b> for "Can I claim a wheelchair as a medical expense?" I first accepted any line on page 133 with that word, so the word search passed on a line about altering a vehicle. The guide's own entry is the one-word bullet "Wheelchair". The search skips lines that short. Claude's counts are the same either way.</li>
           <li><b>Built with:</b> Claude Code.</li>
         </ul>
       </details>

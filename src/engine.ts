@@ -229,8 +229,9 @@ export function ruleFor(item: Item, year: number): "chapter" | "budget" | "unkno
 // ---------- the error check ----------
 export type Check = {
   rule: { scale: string; stop: string; iterate: string };
-  questions: { q: string; right: { page: number; has: string }[] }[];
+  questions: { q: string; right: Expected[]; corrected?: { on: string; was: Expected[] } }[];
 };
+export type Expected = { page: number; has: string };
 export type Outcome = "right" | "declined" | "wrong";
 export type Call = "scale" | "iterate" | "stop";
 
@@ -243,7 +244,7 @@ export type Reply =
 
 /** Right: the cited sentence is on an expected page and holds the expected words, or a question these pages
  *  do not answer was declined. Declined: an answerable question was declined. Wrong: anything else. */
-export function judge(right: Check["questions"][0]["right"], r: Reply): Outcome {
+export function judge(right: Expected[], r: Reply): Outcome {
   if (r.kind === "rejected") return "wrong";
   if (r.kind === "decline") return right.length ? "declined" : "right";
   const text = r.sentences.map((i) => r.p.sentences[i]).join(" ");
@@ -261,7 +262,11 @@ export function score(check: Check, replies: Reply[]) {
   return { rows, answerable, citedRight, declinedRight: n("right", false), declined: n("declined"), wrong, call };
 }
 
-/** The baseline: the word search exactly as it scored before Claude was tried. */
+/** The check as it was first published, before any expected answer was corrected. */
+export const firstPublished = (check: Check): Check =>
+  ({ ...check, questions: check.questions.map((x) => ({ ...x, right: x.corrected?.was ?? x.right })) });
+
+/** The baseline: the word search exactly as it ran before Claude was tried. */
 export const wordSearch = (ix: Index, q: string): Reply => {
   const v = decide(ix, q);
   return v.kind === "decline" ? { kind: "decline", why: "Too few words in common." }
@@ -304,5 +309,7 @@ export function readSaved(ix: Index, a: SavedAnswer): Reply {
   });
   return { kind: "cite", p, sentences, quote: r.quote.trim() };
 }
+export const longDate = (iso: string) => new Date(`${iso}T12:00`).toLocaleDateString("en-US", { dateStyle: "long" });
+
 /** Several runs, one call: the most cautious of them. */
 export const strictest = (calls: Call[]): Call => (["stop", "iterate", "scale"] as const).find((c) => calls.includes(c))!;

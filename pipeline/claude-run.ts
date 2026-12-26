@@ -4,7 +4,8 @@
 // Writes public/data/claude.json. The site only reads that file. It never calls a model.
 //
 // Fixed before Claude's first run:
-// - pipeline/check.json (questions, expected clauses, rule) is used unchanged.
+// - pipeline/check.json (questions, expected clauses, rule) was used as it stood. One expected answer was
+//   corrected later, on December 26, 2026. It is marked there. Claude never sees expected answers.
 // - Claude sees the word search's top 8 passages. It never sees the expected clause.
 // - Each question is its own call, with no tools, no settings files and no memory of the others.
 // - Each reply is saved as it came. A call is repeated only if the CLI itself fails, never for its content.

@@ -135,9 +135,18 @@
    "right": [
     {
      "page": 133,
-     "has": "heelchair"
+     "has": "Wheelchair"
     }
-   ]
+   ],
+   "corrected": {
+    "on": "2026-12-26",
+    "was": [
+     {
+      "page": 133,
+      "has": "heelchair"
+     }
+    ]
+   }
   },
   {
    "q": "How long do I have to object to my tax assessment?",

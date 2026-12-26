@@ -32,6 +32,26 @@ test("a sentence that only shares the question's words is never presented as an 
   page.close();
 });
 
+test("a decline says only what was checked: the closest sentence", async () => {
+  const page = await openPage();
+  page.type("How much is the caregiver credit?");   // p126-8 holds every word, but the search looks at p126-1
+  assert.match(page.text("typed"), /^Declined The closest sentence it found does not hold all your key words\. In the closest sentence: caregiver ?credit ?Not in it: an amount/);
+  page.type("Can I claim diapers or orthopedic shoes?");
+  assert.doesNotMatch(page.text("typed"), /No single sentence|No passage uses/);
+  page.type("diapers zeppelin");   // page 133 lists "Diapers", a line too short for the search
+  assert.match(page.text("typed"), /^Declined It found no passage with these words\. It skips very short lines\./);
+  page.close();
+});
+
+test("the corrected question says so, and what it was before", async () => {
+  const page = await openPage();
+  page.press("pairs", 'data-i="13"');
+  assert.match(page.text("versus"), /^Can I claim a wheelchair.*✕ Wrong.*alter a vehicle.*Expected: p\. 133, “Wheelchair”\. Corrected December 26, 2026, after the results were known\. It was any line on p\. 133 with “heelchair”\.$/);
+  page.press("pairs", 'data-i="0"');
+  assert.doesNotMatch(page.text("versus"), /Corrected/);
+  page.close();
+});
+
 test("every edit replaces the last result at once", async () => {
   const page = await openPage();
   page.type("How much is the adoption credit?");

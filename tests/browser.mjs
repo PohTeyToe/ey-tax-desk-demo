@@ -29,6 +29,20 @@ async function visit(engine, browser, [width, height]) {
   const text = async (sel) => (await page.locator(sel).innerText()).trim();
   const where = `${engine} ${width}`;
 
+  // What is read and tabbed through first is also higher up. In one column the desk leads and the years follow the question.
+  const order = () => page.evaluate(() => {
+    const ids = innerWidth <= 1100 ? ["intro", "askText", "yearCtl", "qchips", "table", "result", "checkSec"] : ["intro", "result", "askText", "qchips", "table", "yearCtl", "checkSec"];
+    const els = ids.map((id) => document.getElementById(id));
+    const column = innerWidth <= 1100 ? els : els.slice(2);
+    return els.every((e, i) => !i || els[i - 1].compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING)
+      && column.every((e, i) => !i || column[i - 1].getBoundingClientRect().bottom <= e.getBoundingClientRect().top + 1);
+  });
+  assert.ok(await order(), `${where}: reading order and screen order differ`);
+  if (width === 390) {
+    const bottom = await page.evaluate(() => Math.max(...["askText", "years"].map((id) => document.getElementById(id).getBoundingClientRect().bottom)));
+    assert.ok(bottom < height && await top("clip") < height - 100, `${where}: the question, years and quoted page are not on the first screen`);
+  }
+
   // Nothing moves by itself. The old tour changed the question every 8.2 seconds.
   await page.waitForTimeout(300);
   const before = [await top("checkSec"), await top("typeSec"), await text("#askText")];
@@ -60,6 +74,8 @@ async function visit(engine, browser, [width, height]) {
     await b.click();
     await still("howSec", how, `the budget tab "${await b.innerText()}" moved the next section`);
   }
+  const looks = await page.locator("#tabs button").evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor));
+  assert.ok(looks.at(-1) !== looks[0] && looks.slice(0, -1).every((c) => c === looks[0]), `${where}: the chosen budget tab is not highlighted`);
   const input = page.locator("#ownInput");
   for (const q of [...TYPED, "", "tax", "zzzz"]) {
     await input.fill(q);
@@ -89,6 +105,13 @@ async function visit(engine, browser, [width, height]) {
   await input.fill(long);
   assert.equal((await input.inputValue()).length, long.length, `${where}: input was cut`);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${where}: sideways scroll`);
+
+  // Turning a phone or resizing a window keeps both orders right.
+  for (const w of [1440 + 390 - width, width]) {
+    await page.setViewportSize({ width: w, height });
+    await page.waitForTimeout(200);
+    assert.ok(await order(), `${where}: order after resizing to ${w}`);
+  }
 
   // Keyboard.
   await page.locator("#qchips button").first().focus();

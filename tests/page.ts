@@ -1,15 +1,16 @@
 // Loads the real page (index.html and src/main.ts) in jsdom, so tests type and click like a visitor.
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { createServer, type ViteDevServer } from "vite";
 import { JSDOM } from "jsdom";
+import { fillNumbers } from "../pipeline/numbers.ts";
 
-const ROOT = resolve(new URL("..", import.meta.url).pathname);
+const ROOT = fileURLToPath(new URL("..", import.meta.url));
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 let vite: ViteDevServer | null = null;
 
 export async function openPage({ reduced = true } = {}) {
-  const html = readFileSync(`${ROOT}/index.html`, "utf8").replace(/<script type="module".*<\/script>/, "");
+  const html = fillNumbers(readFileSync(`${ROOT}/index.html`, "utf8")).replace(/<script type="module".*<\/script>/, "");
   const { window } = new JSDOM(html, { url: "http://desk.test/", pretendToBeVisual: true });
   const errors: string[] = [];
   window.addEventListener("error", (e: any) => { errors.push(String(e.error ?? e.message)); e.preventDefault(); });

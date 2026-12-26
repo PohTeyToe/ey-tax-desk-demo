@@ -569,8 +569,8 @@
    "item": "instalments",
    "q": "I'll owe about $5,000 when I file. Do I have to pay tax instalments?",
    "answer": {
-    "before": "Yes, if you also owed more than $3,000 in one of the two years before. The guide's threshold is $3,000.",
-    "after": "Not under the budget proposal: outside Québec it raises the threshold to $7,500, and $5,000 is under it."
+    "before": "Yes, if you live outside Québec and also owed more than $3,000 in either of the two years before. For Québec residents the line is $1,800 of federal tax.",
+    "after": "Not under the budget proposal, if you live outside Québec: the threshold would rise to $7,500. For Québec residents it would rise to $4,500."
    }
   },
   {
@@ -579,8 +579,8 @@
    "item": "deadline",
    "q": "I'm self-employed. When is my return due, and when do I have to pay?",
    "answer": {
-    "before": "File by June 15, but pay what you owe by April 30.",
-    "after": "The budget proposes May 15 for both filing and paying, self-employed included."
+    "before": "File by June 15 of the following year, but pay what you owe by April 30.",
+    "after": "The budget proposes May 15 of the following year for both filing and paying, self-employed included."
    }
   },
   {
@@ -589,8 +589,8 @@
    "item": "t1135",
    "q": "I rent out a Florida condo that cost $150,000. Do I have to file Form T1135?",
    "answer": {
-    "before": "Yes. Its cost is over the guide's CDN$100,000 line, so Form T1135 is due with your return.",
-    "after": "Not under the budget proposal, if it's your only foreign property: the line moves to $200,000."
+    "before": "Yes, if the condo is mainly for rental income and not personal use. Its cost is over the guide's CDN$100,000 line.",
+    "after": "Not under the budget proposal, if all your foreign property together cost CDN$200,000 or less. A price of US$150,000 could be over that line."
    }
   },
   {
@@ -600,7 +600,7 @@
    "q": "I support my infirm father. Will the caregiver credit pay me if I owe no tax?",
    "answer": {
     "before": "No. The guide calls it a non-refundable credit, so it only reduces tax you owe.",
-    "after": "The budget proposes making it refundable, with the same design as today's credit."
+    "after": "The budget proposes making it refundable, so it could pay you if you qualify. The rest of its design would stay the same."
    }
   },
   {
@@ -610,7 +610,7 @@
    "q": "I moved 300 km to start university. Can I deduct my moving costs?",
    "answer": {
     "before": "Possibly, against taxable scholarships or grants, if you're a full-time student and the new home is at least 40 km closer to school.",
-    "after": "Same test, and the budget proposes an optional $1,000 flat amount instead of itemizing."
+    "after": "Possibly, if you're a full-time student and the new home is at least 40 km closer to school. The budget proposes an optional $1,000 flat amount instead of itemizing."
    }
   },
   {

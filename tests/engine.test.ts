@@ -1,12 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { bestSentence, budgetCheck, budgetFor, buildIndex, decide, isPointer, judge, proposalFor, readSaved, ruleFor, score, search, strictest, tokens, typed, wordSearch } from "../src/engine.ts";
+import { bestSentence, budgetCheck, budgetFor, buildIndex, decide, firstPublished, isPointer, judge, proposalFor, readSaved, ruleFor, score, search, strictest, tokens, typed, wordSearch } from "../src/engine.ts";
+import { fillNumbers } from "../pipeline/numbers.ts";
 import { fresh, typedCounts } from "./typed.ts";
 
 const read = (f: string) => JSON.parse(readFileSync(new URL(`../public/data/${f}`, import.meta.url), "utf8"));
 const corpus = read("corpus.json"), desk = read("desk.json"), clips = read("clips.json"), check = read("check.json"), saved = read("claude.json");
-const html = readFileSync(new URL("../index.html", import.meta.url), "utf8").replace(/<[^>]+>/g, "").replace(/\s+/g, " ");
+const source = readFileSync(new URL("../index.html", import.meta.url), "utf8"), readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+const html = fillNumbers(source).replace(/<[^>]+>/g, "").replace(/\s+/g, " ");
 const ix = buildIndex(corpus);
 const P = (id: string) => ix.byId.get(id)!;
 const item = (id: string) => desk.items.find((i: any) => i.id === id);
@@ -109,8 +111,33 @@ const word = score(check, check.questions.map((x: any) => wordSearch(ix, x.q)));
 const claude = saved.runs.map((r: any) => score(check, r.check.map((a: any) => readSaved(ix, a))));
 const counts = (r: any) => [r.citedRight, r.declinedRight, r.declined, r.wrong, r.call];
 
-test("the baseline still scores what it scored before Claude was tried", () => {
-  assert.deepEqual(counts(word), [11, 5, 2, 6, "stop"]);
+test("the corrected wheelchair answer moves the word search by one, and leaves Claude alone", () => {
+  const old = firstPublished(check), first = score(old, word.rows.map((r) => r.reply));
+  assert.deepEqual(counts(first), [11, 5, 2, 6, "stop"], "as first published");
+  assert.deepEqual(counts(word), [10, 5, 2, 7, "stop"], "corrected");
+  assert.deepEqual(word.rows.filter((r, i) => r.outcome !== first.rows[i].outcome).map((r) => r.q), ["Can I claim a wheelchair as a medical expense?"]);
+  for (const r of saved.runs) {
+    const replies = r.check.map((a: any) => readSaved(ix, a));
+    assert.deepEqual(score(old, replies).rows.map((x) => x.outcome), score(check, replies).rows.map((x) => x.outcome));
+  }
+  const { right } = check.questions.find((x: any) => x.corrected), cite = (id: string) => ({ kind: "cite" as const, p: P(id), sentences: [0], quote: "" });
+  assert.equal(judge(right, cite("p133-13")), "right", "the guide's own entry");
+  for (const id of ["p133-5", "p133-8"]) assert.equal(judge(right, cite(id)), "wrong", P(id).text);
+});
+
+test("the site's copies match the pipeline's files", () => {
+  const from = (f: string) => JSON.parse(readFileSync(new URL(`../pipeline/${f}`, import.meta.url), "utf8"));
+  assert.deepEqual(check, from("check.json"));
+  assert.deepEqual(desk.questions, from("desk.json").questions);
+});
+
+test("short answers state the conditions the visitor did not give", () => {
+  const says = (id: string) => desk.questions.find((q: any) => q.id === id).answer;
+  for (const a of Object.values(says("q-instalments")) as string[]) assert.match(a, /if you live outside Québec.*For Québec residents/);
+  assert.match(says("q-t1135").before, /mainly for rental income.*CDN\$100,000/);
+  assert.match(says("q-t1135").after, /all your foreign property together cost CDN\$200,000 or less.*US\$150,000 could be over/);
+  for (const a of Object.values(says("q-deadline")) as string[]) assert.match(a, /of the following year/);
+  for (const a of Object.values(says("q-moving")) as string[]) assert.match(a, /^Possibly.*full-time student.*40 km closer/);
 });
 
 test("Claude's saved runs answer the published questions, in order, and score what the page says", () => {
@@ -127,7 +154,12 @@ test("Claude's saved runs answer the published questions, in order, and score wh
 });
 
 test("the numbers written into the page are the measured ones", () => {
-  for (const r of [word, claude[0]]) assert.ok(html.includes(`${r.citedRight} of ${r.answerable} cited right, ${r.declinedRight} of ${check.questions.length - r.answerable} rightly declined, ${r.wrong} wrong`));
+  for (const r of [word, claude[0]]) assert.ok(html.includes(`${r.citedRight} of ${r.answerable} cited right, ${r.declinedRight} of ${check.questions.length - r.answerable} rightly declined, ${r.wrong} wrong. Also declined ${r.declined} that the guide does answer.`));
+  assert.ok(html.includes("Word search was first published at 11 of 18 right, 6 wrong. I corrected one expected answer (wheelchair) on December 26, 2026, after the results were known."));
+  assert.doesNotMatch(source, /\d+ of \d+ (cited|rightly)|\d+ wrong</, "no score is typed into the page by hand");
+  const row = (name: string, r: any) => `| ${name} | ${r.citedRight} of 18 | ${r.declinedRight} of 6 | ${r.declined} | ${r.wrong} | **${r.call[0].toUpperCase()}${r.call.slice(1)}** |`;
+  for (const line of [row("Word search (baseline), corrected", word), row("Word search (baseline), as first published", score(firstPublished(check), word.rows.map((r) => r.reply))),
+    ...claude.map((r: any, i: number) => row(`Claude Opus 5.6, run ${i + 1}`, r))]) assert.ok(readme.includes(line), line);
   assert.ok(html.includes(new Date(`${saved.date}T12:00`).toLocaleDateString("en-US", { dateStyle: "long" })));
 });
 
@@ -174,5 +206,5 @@ test("48 fresh typed questions: the error rate the page and README state", () =>
 test("the older, looser bar gets as many of the 48 wrong as the README says", () => {
   const wrong = fresh.filter(({ q, right }) => judge(right, wordSearch(ix, q)) === "wrong").length;
   assert.equal(wrong, 21);
-  assert.ok(readFileSync(new URL("../README.md", import.meta.url), "utf8").includes(`the older, looser bar gets ${wrong} of ${fresh.length} wrong`));
+  assert.ok(readme.includes(`the older, looser bar gets ${wrong} of ${fresh.length} wrong`));
 });

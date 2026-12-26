@@ -1,13 +1,12 @@
 import "./style.css";
 import {
-  budgetFor, buildIndex, isFeature, proposalFor, readSaved, ruleFor, score, strictest, typed, wordSearch,
+  budgetFor, buildIndex, isFeature, longDate, proposalFor, readSaved, ruleFor, score, strictest, typed, wordSearch,
   type Check, type Corpus, type Desk, type Index, type Item, type Outcome, type Passage, type Pin, type Reply, type Saved,
 } from "./engine.ts";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const YEARS = [2026, 2027, 2028];
 
 const get = <T,>(f: string) => fetch(`/data/${f}.json`).then((r) => r.json() as Promise<T>);
 type Clip = { w: number; h: number; marks: number[][][] };
@@ -52,6 +51,7 @@ const yearLine = (item: Item, year: number) => {
 
 // ---------- the desk: Claude's saved answers to the example questions ----------
 const examples = desk.questions.map((q, i) => ({ q, reply: readSaved(ix, saved.runs[0].examples[i]), shown: saved.runs[0].examples[i].shown }));
+const YEARS = [...$("years").querySelectorAll("button")].map((b) => Number(b.dataset.y));
 let at = 0, year = 2028;
 
 function renderDesk(animate = !reduced) {
@@ -109,8 +109,6 @@ function reserve() {
   boxes.forEach((b, i) => { b.style.minHeight = `${tallest[i]}px`; });
 }
 
-$("years").innerHTML = YEARS.map((y) => `<button type="button" data-y="${y}">${y}</button>`).join("");
-$("qchips").innerHTML = examples.map(({ q }, i) => `<button type="button" data-q="${i}">${esc(q.chip)}</button>`).join("");
 $("years").addEventListener("click", (e) => {
   const b = (e.target as HTMLElement).closest("button"); if (!b) return;
   year = Number(b.dataset.y); renderDesk(false);
@@ -143,11 +141,13 @@ function sideHtml(name: string, r: { outcome: Outcome; reply: Reply }, note = ""
   return `<div class="half"><h3>${name}</h3><p><b class="tag ${r.outcome}">${LOOK[r.outcome][0]} ${verdict(r)}</b></p><p>${said}</p>${note ? `<p class="meta">${note}</p>` : ""}</div>`;
 }
 let shownRow = Math.max(0, word.rows.findIndex((r, i) => r.outcome === "wrong" && claude.rows[i].outcome === "right"));
+const correctedNote = ({ on, was }: NonNullable<Check["questions"][0]["corrected"]>) =>
+  `Corrected ${longDate(on)}, after the results were known. It was any line on ${was.map((x) => `p. ${x.page} with “${x.has}”`).join(" or ")}.`;
 function rowHtml(i: number) {
   const same = runs.filter((r) => r.rows[i].outcome === claude.rows[i].outcome).length;
-  const { q, right } = check.questions[i];
+  const { q, right, corrected } = check.questions[i];
   return `<p class="vs-q">${esc(q)}</p><div class="vs">${sideHtml("Word search", word.rows[i])}${sideHtml("Claude, run 1", claude.rows[i], `Same result in ${same} of ${runs.length} runs.`)}</div>
-    <p class="meta">Expected: ${right.length ? right.map((x) => `p. ${x.page}, “${esc(x.has)}”`).join(" or ") : "decline. These pages do not answer it."}</p>`;
+    <p class="meta">Expected: ${right.length ? right.map((x) => `p. ${x.page}, “${esc(x.has)}”`).join(" or ") : "decline. These pages do not answer it."}${corrected ? `. ${esc(correctedNote(corrected))}` : ""}</p>`;
 }
 function renderRow() {
   for (const b of $("pairs").querySelectorAll("button")) b.setAttribute("aria-pressed", String(Number(b.dataset.i) === shownRow));
@@ -175,7 +175,7 @@ function renderTyped(asked = ownInput.value) {
   if (!q) { out.innerHTML = `<p class="ans small">Try a topic such as instalments, home office, scholarships or foreign property.</p>`; return; }
   const t = typed(ix, q);
   const near = t.near.map(({ p, sentence }) => `<li><b>${esc(pageLabel(p))}</b> ${esc(p.sentences[sentence])}</li>`);
-  const words = (t.found.length ? `<p class="words yes">In ${t.match ? "this" : "the nearest"} sentence: ${list(t.found)}</p>` : "") + (t.missing.length ? `<p class="words no">Not in it: ${list(t.missing)}</p>` : "");
+  const words = (t.found.length ? `<p class="words yes">In ${t.match ? "this" : "the closest"} sentence: ${list(t.found)}</p>` : "") + (t.missing.length ? `<p class="words no">Not in it: ${list(t.missing)}</p>` : "");
   if (t.match) {
     out.innerHTML = `<p><span class="stamp match">Words match, unchecked</span></p>
       <p class="ans small">Word search only. About 1 in 4 sentences it shows is wrong. Claude is not live here.</p><ul class="near top">${near[0]}</ul>${words}
@@ -183,7 +183,7 @@ function renderTyped(asked = ownInput.value) {
     return;
   }
   out.innerHTML = `<p><span class="stamp decline">Declined</span></p>
-    <p class="ans small">${t.broad ? "That is too little to go on. Name a form, a credit or a date." : near.length ? "No single sentence holds all your key words." : "No passage uses these words."}</p>
+    <p class="ans small">${t.broad ? "That is too little to go on. Name a form, a credit or a date." : near.length ? "The closest sentence it found does not hold all your key words." : "It found no passage with these words. It skips very short lines."}</p>
     ${t.broad ? "" : words}${near.length && !t.broad ? `<details><summary>Nearest passages, not answers</summary><ul class="near">${near.join("")}</ul></details>` : ""}`;
 }
 ownInput.addEventListener("input", () => renderTyped());
