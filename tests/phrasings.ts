@@ -7,7 +7,7 @@ const saved = read("../public/data/claude.json").runs[0], more = read("../public
 export const asked: string[] = [...saved.examples, ...saved.check, ...more.answers].map((a: any) => a.q);
 export const library = buildLibrary(asked);
 type Phrasing = { q: string; want: string[] };
-export const phrasings: { first: Phrasing[]; second: Phrasing[] } = read("phrasings.json");
+export const phrasings: Record<"first" | "second" | "third", Phrasing[]> = read("phrasings.json");
 
 /** Right: the question that was meant. Listed: no match, though a saved question fits. Refused: no match, and none fits. Wrong: another question's answer. */
 export function matchCounts(set: Phrasing[]) {

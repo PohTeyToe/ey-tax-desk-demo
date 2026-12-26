@@ -34,8 +34,10 @@ const SAME: [RegExp, string][] = ([
   ["laptops?|computers?", "laptop"],
   ["u\\.s\\.a?\\.?|usa|us(?= (?:home|house|condo|rent|tax|stocks?|vacation|withholding))|american", "unitedstates"],
   ["objections?|object(?:ing)?|appeal(?:ing)?|disput(?:e|ing)", "object"],
+  ["(?<=when (?:is|are) (?:my )?)taxes", "return"],
   ["taxed|taxable|taxation|taxes", "tax"],
   ["(?:file|filing) (?:(?:a|my|your|our) )?(?:tax(?:es)?|return|deadline|date)(?: return)?|tax returns?|returns?", "return"],
+  ["school|university|college", "school"],
   ["donat(?:e|es|ed|ing|ions?)", "donation"], ["charit(?:y|ies|able)", "charity"],
   ["withheld|withhold(?:ing)?|taken off|source deductions?", "withhold"],
   ["reduced?|reducing|lower(?:ed|ing)?|less|cut", "reduce"],
@@ -47,7 +49,7 @@ const SAME: [RegExp, string][] = ([
 
 /** Words that change nothing about which question is asked. */
 const FILLER = new Set(tokens("canada canadian cra tax my personal please tell know want like question help someone somebody person people " +
-  "get getting use used using mean still really just per year yearly annual annually pay paying count work must amount limit maximum max worth " +
+  "get getting use used using mean still really just per year yearly annual annually pay paying count need must amount limit maximum max worth " +
   "most deadline due date long still owe eligible qualify spend 2026 make happen buy bought am file filing federal contribution quarterly expense"));
 /** Words that narrow a question. When the saved question has one, the visitor must have typed it too. */
 const NARROW = new Set(tokens("budget québec quebec spouse selfemployed parttime fulltime student trust corporation foreign unitedstates disabled part"));
