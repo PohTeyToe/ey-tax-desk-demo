@@ -30,7 +30,7 @@
  {"q": "Do I have to report a foreign bank account?", "changes": "t1135", "effect": "The yellow note would raise the marked $100,000 to $200,000, if passed. The rest of the rule stays."},
  {"q": "Is Budget 2026 changing the tax filing deadline?", "proposal": {"from": 2027, "label": "2027 and later"}},
  {"q": "Could business owners make one instalment payment a year under the budget?", "proposal": {"from": 2028, "label": "2028 and later"}},
- {"q": "How would the budget change the deadline to object?", "proposal": {"from": null, "label": "three months after the law passes"}},
+ {"q": "How would the budget change the deadline to object?", "proposal": {"from": null, "label": "assessments sent from three months after the law passes"}},
  {"q": "Would the budget make the caregiver credit refundable?", "proposal": {"from": 2027, "label": "2027 and later"}},
  {"q": "What flat amount does the budget propose for adoption?", "proposal": {"from": 2027, "label": "2027 and later"}},
  {"q": "How much is the budget's flat amount for a service dog?", "proposal": {"from": 2027, "label": "2027 and later"}},

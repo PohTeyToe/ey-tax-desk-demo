@@ -73,7 +73,7 @@ The box searches 145 saved questions: the 24 check questions (run 1), the 6 exam
 | Set B, rule as it stands | 19 | 6 | 5 | 9 | 1 |
 | Set C, rule as it stands | 29 | 0 | 1 | 4 | 6 |
 
-Set C is the latest fresh test, run after every change above. 13 of its 40 name a tax year, a province or a state. Its wording is plainer than set B's, so the jump from 20 to 27 is not all due to the rule. It showed that "tax deadline 2026" found nothing. That was fixed afterwards, so the last three rows are not fresh tests. No phrasing in any set opened a wrong answer.
+Set C is the latest fresh test, run after every change above. 14 of its 40 name a tax year, a province or a state. Its wording is plainer than set B's, so the jump from 20 to 27 is not all due to the rule. It showed that "tax deadline 2026" found nothing. That was fixed afterwards, so the last three rows are not fresh tests. No phrasing in any set opened a wrong answer.
 
 ## How the Claude runs were made
 

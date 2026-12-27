@@ -185,6 +185,7 @@ test("two declines point to the budget page, and start and end conditions are sh
   }
   assert.match(read("What is the TFSA contribution limit?"), /The rest may cover it/);
   for (const q of ["What is the Canada Growth Incentive exemption?", "Which businesses are excluded from the Canada Growth Incentive?"]) assert.match(read(q), /from November 5, 2026 and before 2037/);
+  assert.match(read("How would the budget change the deadline to object?"), /It would cover assessments sent from three months after the law passes\. It is not law yet\./);
   read("How long do I have to object to my tax assessment?");
   for (const y of [2026, 2027, 2028]) {
     page.press("years", `data-y="${y}"`);
