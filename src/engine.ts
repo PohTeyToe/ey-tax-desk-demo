@@ -303,6 +303,11 @@ export function readSaved(ix: Index, a: SavedAnswer): Reply {
   });
   return { kind: "cite", p, sentences, quote: r.quote.trim() };
 }
+/** The guide's words behind a saved reply: the passage it quotes, or the one the review found for a miss, with its heading. */
+export function wordsBehind(ix: Index, reply: Reply, r?: Review): string {
+  const p = r?.missed ? ix.byId.get(r.missed.passage)! : reply.kind === "cite" ? reply.p : null;
+  return p ? `${p.section} ${p.text}` : "";
+}
 export const longDate = (iso: string) => new Date(`${iso}T12:00`).toLocaleDateString("en-US", { dateStyle: "long" });
 
 /** Several runs, one call: the most cautious of them. */

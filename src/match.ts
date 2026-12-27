@@ -68,18 +68,21 @@ export function kindOf(s: string): Kind {
 
 export type Reading = { words: Set<string>; kind: Kind; plain: string };
 export function read(s: string): Reading {
-  const text = s.normalize("NFC").replace(/’/g, "'").slice(0, 2000);
+  const text = s.normalize("NFC").replace(/’/g, "'").slice(0, 4000);
   let t = ` ${text} `;
   for (const [from, to] of SAME) t = t.replace(from, to).replace(/ +/g, " ");
   const all = tokens(t.replace(/(?<=\p{L})-(?=\p{L})/gu, " ").replace(/\b(\d+)[- ](?=year)/g, "$1 "));
   return { words: new Set(all.filter((w) => !FILLER.has(w))), kind: kindOf(text), plain: text.toLowerCase().replace(/[^\p{L}\p{N}$]+/gu, " ").trim() };
 }
 
-export type Library = { asked: string[]; read: Reading[]; weight: Map<string, number>; vocabulary: string[] };
-export function buildLibrary(asked: string[]): Library {
+export type Library = { asked: string[]; read: Reading[]; weight: Map<string, number>; vocabulary: string[]; quoted: Set<string>[]; rare: Map<string, number> };
+/** quoted: the guide's words behind each reply. They help the list find a question. They never open an answer. */
+export function buildLibrary(asked: string[], quoted: string[] = []): Library {
   const all = asked.map(read), df = new Map<string, number>();
   for (const r of all) for (const w of r.words) df.set(w, (df.get(w) ?? 0) + 1);
-  return { asked, read: all, weight: new Map([...df].map(([w, n]) => [w, Math.log(1 + asked.length / n)])), vocabulary: [...df.keys()] };
+  const behind = asked.map((_, i) => read(quoted[i] ?? "").words), n = new Map<string, number>();
+  all.forEach((r, i) => { for (const w of new Set([...r.words, ...behind[i]])) n.set(w, (n.get(w) ?? 0) + 1); });
+  return { asked, read: all, quoted: behind, rare: new Map([...n].map(([w, k]) => [w, Math.log(1 + asked.length / k)])), weight: new Map([...df].map(([w, n]) => [w, Math.log(1 + asked.length / n)])), vocabulary: [...df.keys()] };
 }
 
 /** One slip in a word of six letters or more: a letter added, dropped, changed or swapped with the next. */
@@ -110,7 +113,7 @@ function compare(lib: Library, typed: Set<string>, i: number, prefix: string | n
  *  must have been typed, both must want the same kind of answer, and no second saved question may fit as well. */
 export const BAR = 0.65;
 export function match(lib: Library, query: string): number | null {
-  if (query.length > 400) return null;   // too long to be one of these questions, and read() stops at 2,000 characters
+  if (query.length > 400) return null;   // too long to be one of these questions, and read() stops at 4,000 characters
   const q = read(query);
   const same = lib.read.findIndex((r) => r.plain === q.plain);
   if (same >= 0) return same;
@@ -125,19 +128,40 @@ export function match(lib: Library, query: string): number | null {
   return fits.length && (fits.length === 1 || fits[0].saved - fits[1].saved > 0.1) ? fits[0].i : null;
 }
 
-/** "Medical expenses" names a topic and asks nothing: some saved question holds every key word of it. */
-export function isTopic(lib: Library, query: string): boolean {
-  const q = read(query), typed = [...q.words].map((w) => known(lib, w));
-  return q.kind === "other" && !/\?|^\W*(what|how|why|where|if|i|we|my)\b/i.test(query) && typed.length > 0 && typed.length <= 3 && lib.read.some((r) => typed.every((w) => r.words.has(w)));
+/** Words a visitor uses for one thing and the guide for another. For the list only, where a near miss is still a help. */
+const NEAR: Record<string, string> = Object.fromEntries(([["miss", "late"], ["missed", "late"], ["forgot", "late"], ["disabled", "infirm"], ["landlord", "rental"], ["condo", "home"], ["bursary", "scholarship"]])
+  .map(([a, b]) => [tokens(a)[0], tokens(b)[0]]));
+/** Words that say what is wanted, not what it is about. They count half, so "minimum tax rate" is about minimum tax. */
+const WANTED = new Set(tokens("rate penalty report credit money back"));
+/** A word that sits in one question out of ten says too little to bring a question up by itself ("deduct", "credit"). */
+const TELLING = Math.log(1 + 10);
+
+/** Saved questions to pick from, closest first. A word of the question counts in full, a word of the guide's passage
+ *  behind it counts half. Only questions about as close as the closest are kept, so weak ones are left out
+ *  rather than used to fill the list. While typing, the last word may be half typed. */
+export function suggest(lib: Library, query: string, k = 5, typing = true): number[] {
+  const q = read(query), words = [...q.words].map((w) => known(lib, w));
+  const last = typing && /[\p{L}\p{N}]$/u.test(query) ? words.at(-1) ?? "" : "", top = Math.log(1 + lib.asked.length);
+  const best = match(lib, query);
+  const scored = lib.asked.map((_, i) => {
+    const own = lib.read[i].words, behind = lib.quoted[i];
+    let all = 0, got = 0, telling = false, form = false;   // a form number is enough by itself
+    for (const w of new Set(words)) {
+      const as = [w, ...(Object.hasOwn(NEAR, w) ? [NEAR[w]] : [])], weight = Math.max(...as.map((x) => lib.rare.get(x) ?? 0)) * (WANTED.has(w) ? 0.5 : 1) || top;
+      const share = own.has(w) ? 1 : as.some((x) => own.has(x)) ? 0.9 : as.some((x) => behind.has(x)) ? 0.5
+        : w === last && w.length > 1 && [...own].some((x) => x.startsWith(w)) ? 0.5 : 0;
+      all += weight; got += share * weight;
+      if (share && weight >= (WANTED.has(w) ? 0.5 : 1) * TELLING) telling = true;
+      if (own.has(w) && /^t\d/.test(w)) form = true;
+    }
+    const score = telling && (form || got / all >= 0.3) ? got * (q.kind === lib.read[i].kind ? 1.15 : 1) : 0;
+    return { i, score: i === best ? Infinity : score };
+  }).filter((x) => x.score > 0).sort((a, b) => b.score - a.score || a.i - b.i);
+  const bar = 0.65 * (scored.find((x) => x.score < Infinity)?.score ?? 0);
+  return scored.filter((x) => x.score >= bar).slice(0, k).map((x) => x.i);
 }
 
-/** Saved questions to pick from while typing, closest first. The last word may be half typed. */
-export function suggest(lib: Library, query: string, k = 5): number[] {
-  const q = read(query), last = /[\p{L}\p{N}]$/u.test(query) ? [...q.words].at(-1) ?? null : null;
-  const typed = new Set([...q.words].map((w) => known(lib, w)));
-  const best = match(lib, query);
-  return lib.asked.map((_, i) => {
-    const c = compare(lib, typed, i, last);
-    return { i, score: i === best ? Infinity : c.shared * (0.5 + c.typed) * (1 + 0.3 * c.saved) * (q.kind === lib.read[i].kind ? 1.15 : 1), typed: c.typed };
-  }).filter((x) => x.score > 0 && (x.typed >= 0.4 || x.i === best)).sort((a, b) => b.score - a.score || a.i - b.i).slice(0, k).map((x) => x.i);
-}
+/** The cards laid on the desk when Enter opens nothing: at most four, or none when nothing is close.
+ *  skip: replies the review kept off the desk, which would be a dead end. */
+export const closest = (lib: Library, query: string, skip: (i: number) => boolean): number[] =>
+  suggest(lib, query, 8, false).filter((i) => !skip(i)).slice(0, 4);
