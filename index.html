@@ -20,93 +20,110 @@
   <script>document.documentElement.className = "js";</script>
 </head>
 <body>
-  <a class="skip" href="#desk">Skip to the desk</a>
+  <a class="skip" href="#askInput">Skip to the question box</a>
   <header class="top">
     <span class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="3" width="24" height="26" rx="3" fill="#fff" stroke="#2e2e38" stroke-width="2"/><rect x="8" y="12" width="16" height="5" fill="#ffe600"/><rect x="8" y="20" width="12" height="2" fill="#2e2e38"/></svg>Tax Desk</span>
+    <span class="kicker"><span class="wide">Work sample by</span> <a href="https://www.linkedin.com/in/abdallah-safi" target="_blank" rel="noopener">Abdallah Safi</a> <span class="wide">for EY's Rapid Innovation Lab</span></span>
     <span class="top-note">Unofficial. Not affiliated with EY.</span>
   </header>
 
   <main>
-    <section class="hero">
-      <div class="hero-copy" id="intro">
-        <p class="kicker">Built by <a href="https://github.com/PohTeyToe" target="_blank" rel="noopener">Abdallah Safi</a> <span class="wide">(<a href="https://www.linkedin.com/in/abdallah-safi" target="_blank" rel="noopener">LinkedIn</a>) </span>as a work sample for EY's Forward Deployed Engineer role, Rapid Innovation Lab</p>
+    <section class="hero" id="hero">
+      <div class="intro" id="intro">
         <h1><span>Page 202 says <b class="hl">$3,000</b>.</span> <span>Page 12 says <b class="hl">$7,500</b>.</span> <span>Both are right.</span></h1>
-        <p class="sub" id="sub">In <a id="srcLink" target="_blank" rel="noopener">EY's 2026-27 tax guide</a>, one is today's instalment rule and the other is Budget 2026's proposal for 2028. A good answer needs both. <span id="setup">I gave two systems the same 24 questions: quote the guide or decline.</span></p>
-        <div class="result" id="result">
-          <div class="sys"><b>Word search</b><span class="call {{word.call}}">{{word.call}}</span>
-            <div class="cells" id="cellsWord" aria-hidden="true"></div>
-            <p id="sumWord">{{word.right}}, <b>{{word.wrong}}</b>. {{word.missed}}.</p></div>
-          <div class="sys"><b>Claude Opus 5.6</b><span class="call {{claude.call}}">{{claude.call}}</span>
-            <div class="cells" id="cellsClaude" aria-hidden="true"></div>
-            <p id="sumClaude">{{claude.right}}, <b>{{claude.wrong}}</b>. {{claude.missed}}.</p></div>
-          <p class="next"><b>Scale here means one step:</b> pilot Claude with tax staff on their own questions. A person checks every quote. No clients yet.</p>
-          <p class="fine">Claude: 3 saved runs, <span id="runDate">December 24, 2026</span>, same counts each time. The rule was set before Claude's first run.</p>
-          <p class="fine" id="correction">Word search was first published at {{first.right}} of {{answerable}} right, {{first.wrong}} wrong. I corrected one expected answer (wheelchair) on {{corrected}}, after the results were known.</p>
-        </div>
+        <p class="sub">In <a id="srcLink" target="_blank" rel="noopener">EY's 2026-27 tax guide</a>, one is today's rule, one a budget proposal for 2028.</p>
       </div>
 
-      <div class="desk" id="desk" aria-label="Tax desk">
-        <div class="askbar" id="askbar"><span class="ask-label" aria-hidden="true">Q</span><div class="ask-text" id="askText"></div></div>
-        <div class="qchips" id="qchips" role="group" aria-label="Example questions">{{chips}}</div>
+      <div class="result" id="result" role="group" aria-label="Result on 24 questions">
+        <p>24 questions:</p>
+        <p><b>Word search</b> <span class="call {{word.call}}">{{word.call}}</span> {{word.wrong}}</p>
+        <p><b>Claude</b> <span class="call {{claude.call}}">{{claude.call}}</span> to a staff pilot, {{claude.wrong}}</p>
+        <p><a href="#checkSec">See all</a></p>
+      </div>
+
+      <div class="desk" id="desk" role="region" aria-label="Tax desk">
+        <form class="ask" id="ask" role="search" autocomplete="off">
+          <div class="askbar">
+            <span class="ask-label" aria-hidden="true">Q</span>
+            <label for="askInput" class="sr">Ask a tax question</label>
+            <input id="askInput" type="text" role="combobox" aria-expanded="false" aria-controls="options" aria-autocomplete="list" aria-describedby="live"
+              placeholder="Ask a tax question" autocapitalize="sentences" spellcheck="true" enterkeyhint="search" />
+            <button type="submit">Ask</button>
+          </div>
+          <div class="drop" id="drop" hidden>
+            <p id="dropHead">Questions Claude has answered</p>
+            <ul id="options" role="listbox" aria-labelledby="dropHead"></ul>
+          </div>
+        </form>
+        <div class="try">
+          <div class="qchips" id="qchips" role="group" aria-label="Example questions">{{chips}}</div>
+          <p class="live" id="live">{{all}} saved Claude replies. Nothing is live.</p>
+        </div>
+        <div class="asked" id="asked">
+          <div class="asked-q"><p class="asked-lab" id="askedLab">Claude was asked</p><h2 class="ask-text" id="askText"></h2></div>
+          <div class="ctl" id="yearCtl"><div class="ctl-pick" id="yearPick" role="group" aria-label="Tax year"><span class="ctl-lab">Tax year</span><div class="seg" id="years"><button type="button" data-y="2026">2026</button><button type="button" data-y="2027">2027</button><button type="button" data-y="2028">2028</button></div></div><p class="ctl-none" id="yearNone" hidden></p></div>
+        </div>
         <div class="table" id="table">
           <div class="sheetwrap">
             <figure class="sheet" id="sheet">
               <div class="sheet-top"><figcaption id="sheetCap"></figcaption><div class="stamp" id="stamp"></div></div>
               <div class="clip" id="clip"></div>
             </figure>
-            <aside class="sticky" id="sticky"></aside>
+            <aside class="sticky" id="sticky" aria-label="Budget 2026 note"></aside>
           </div>
           <div class="side">
             <div class="calendar" id="calendar" aria-hidden="true">
               <div class="rings"><i></i><i></i></div>
-              <div class="cal-head">Tax year</div>
+              <div class="cal-head" id="calHead">Tax year</div>
               <div class="cal-year" id="calYear">2028</div>
               <div class="cal-rule" id="calRule"></div>
             </div>
-            <div class="answer" id="answer" aria-live="polite"></div>
+            <div class="answer" id="answer"></div>
           </div>
         </div>
-        <div class="controls" id="controls">
-          <div class="ctl" id="yearCtl" role="group" aria-label="Tax year"><span class="ctl-lab">Your tax year</span><div class="seg" id="years"><button type="button" data-y="2026">2026</button><button type="button" data-y="2027">2027</button><button type="button" data-y="2028">2028</button></div></div>
-          <p class="saved-note">Claude picked the quote in a saved run. Your browser checks it is in the guide. Code adds the budget note.</p>
-        </div>
+        <p class="sr" id="status" role="status"></p>
       </div>
     </section>
     <script>
-      // One column: the desk comes before the scoreboard and the years sit under the question. The elements move,
-      // not just their looks, so reading and tab order match the screen. The hero stays hidden until this has run, so nothing is seen moving.
+      // One column: the desk comes before the scores. The element moves, not just its looks, so reading and tab order
+      // match the screen. The hero stays hidden until this has run, so nothing is seen moving.
       (() => {
         const $ = (id) => document.getElementById(id), narrow = matchMedia("(max-width: 1100px)");
-        const place = () => {
-          const focused = document.activeElement;
-          if (narrow.matches) { $("desk").after($("result")); $("result").prepend($("setup")); $("askbar").after($("yearCtl")); }
-          else { $("intro").append($("result")); $("sub").append($("setup")); $("controls").prepend($("yearCtl")); }
-          if (focused !== document.activeElement) focused.focus({ preventScroll: true });
-        };
+        const place = () => { $(narrow.matches ? "desk" : "intro").after($("result")); };
         place();
-        document.querySelector(".hero").classList.add("placed");
+        $("hero").classList.add("placed");
         narrow.addEventListener("change", place);
       })();
     </script>
 
     <section class="band" id="checkSec">
-      <h2>Same question, both systems</h2>
-      <p class="lede">Tap a question. The top mark is the word search. The bottom mark is Claude.</p>
+      <h2>Same 24 questions, both systems</h2>
+      <p class="lede">Each had to quote the guide or decline. Tap a question. The top mark is the word search, the bottom mark is Claude.</p>
       <div class="pairs" id="pairs" role="group" aria-label="The 24 questions"></div>
       <div class="versus" id="versus" aria-live="polite"></div>
-      <p class="rule"><b>The rule:</b> <span id="ruleText"></span></p>
-      <p class="fine">Right means the cited sentence is on the expected page and holds the expected words. One person wrote the questions and both systems, so 24 is a start, not proof. The word search also picks the passages Claude reads, up to 8. It missed the line on holding shares for 24 months and the one-word line "Wheelchair", so Claude declined both.</p>
+      <div class="totals">
+        <p id="sumWord"><b>Word search</b> <span class="call {{word.call}}">{{word.call}}</span> {{word.right}}, <b>{{word.wrong}}</b>. {{word.missed}}.</p>
+        <p id="sumClaude"><b>Claude Opus 5.6</b> <span class="call {{claude.call}}">{{claude.call}}</span> {{claude.right}}, <b>{{claude.wrong}}</b>. {{claude.missed}}.</p>
+      </div>
+      <p class="rule"><b>Scale here means one step:</b> pilot Claude with tax staff on their own questions. A person checks every quote. No clients yet.</p>
+      <p class="rule"><b>The rule:</b> <span id="ruleText"></span> It was set before Claude's first run.</p>
+      <p class="fine">Claude: 3 saved runs, {{runs.date}}, same counts each time. Right means the cited sentence is on the expected page and holds the expected words. One person wrote the questions and both systems, so 24 is a start, not proof. The word search also picks the passages Claude reads, up to 8. It missed the line on holding shares for 24 months and the one-word line "Wheelchair", so Claude declined both.</p>
+      <p class="fine" id="correction">Word search was first published at {{first.right}} of {{answerable}} right, {{first.wrong}} wrong. I corrected one expected answer (wheelchair) on {{corrected}}, after the results were known.</p>
     </section>
 
-    <section class="band alt" id="typeSec">
-      <h2>Try the word search I stopped</h2>
-      <p class="lede">This box is the word search, not Claude. This site calls no model. The search knows words, not meaning, so it shows a sentence only when every key word you typed is in it.</p>
-      <form id="ownForm">
-        <label for="ownInput" class="sr">Your question</label>
-        <input id="ownInput" type="text" autocomplete="off" value="How much is the adoption credit?" />
-      </form>
-      <div class="typed" id="typed" aria-live="polite"></div>
-      <p class="fine" id="typedRate">Tested on 48 new questions: 11 sentences shown, 3 of them wrong. It declined 24 that these pages do answer.</p>
+    <section class="band alt" id="allSec">
+      <h2>What is behind the question box</h2>
+      <p class="lede">The box finds a saved question by its words and shows that question exactly as Claude got it. No model reads what you type.</p>
+      <p id="moreText">Besides the 24 questions and the {{examples}} examples, {{more.asked}} more were run once, on {{more.date}}. Claude quoted the guide for {{more.quoted}} and declined {{more.declined}}. {{more.rejected}} quotes failed the check. Then every reply was read against the guide:</p>
+      <ul class="found">
+        <li><b>{{more.hidden}} quotes</b> are real but do not answer their question. They are in the data and not offered here.</li>
+        <li><b>{{more.missed}} declines</b> were misses. The guide has the answer, but the search did not hand Claude that passage. The desk shows you the passage.</li>
+      </ul>
+      <p class="fine">These {{more.asked}} never count toward the scores above. Claude Code wrote them and did the reading. No tax professional has checked either.</p>
+      <details class="more" id="allBox">
+        <summary>See all {{all}} questions</summary>
+        <ul class="all" id="all"></ul>
+      </details>
     </section>
 
     <section class="band" id="tabsSec">
@@ -124,13 +141,13 @@
         <li><b>Search finds up to 8 passages</b><span id="stepSearch"></span></li>
         <li><b>Claude quotes or declines</b><span>It may use only those passages.</span></li>
         <li><b>Code checks the quote</b><span>Words that are not in the passage are rejected.</span></li>
-        <li><b>Code checks the budget pages</b><span>Twelve items, matched by their own words.</span></li>
+        <li><b>The budget note goes on</b><span>By code for the {{examples}} examples. For the rest it was picked one by one, only where the budget changes the quoted rule.</span></li>
       </ol>
       <details class="more">
         <summary>What is real, what is written by hand, and the limits</summary>
         <ul>
-          <li><b>Real:</b> every clause is EY's text from the public PDF. Claude's replies are saved as they came, with the <a href="https://github.com/PohTeyToe/ey-tax-desk-demo/blob/main/pipeline/prompt.md" target="_blank" rel="noopener">prompt</a>. The word search, quote check and budget check run in your browser.</li>
-          <li><b>Written by hand:</b> the questions, the expected clauses and the short answers per year. No tax professional checked them.</li>
+          <li><b>Real:</b> every clause is EY's text from the public PDF. Claude's replies are saved as they came, with the <a href="https://github.com/PohTeyToe/ey-tax-desk-demo/blob/main/pipeline/prompt.md" target="_blank" rel="noopener">prompt</a>. The question matching, the quote check and the budget check run in your browser.</li>
+          <li><b>Written by hand:</b> the questions, the expected clauses and the short answers for the {{examples}} examples. No tax professional checked them.</li>
           <li><b>Limits:</b> it reads <span id="nPages">24</span> of 228 pages and not EY Tax Alert 2026 No. 48. Budget items are proposals, not law.</li>
           <li><b>One corrected answer:</b> for "Can I claim a wheelchair as a medical expense?" I first accepted any line on page 133 with that word, so the word search passed on a line about altering a vehicle. The guide's own entry is the one-word bullet "Wheelchair". The search skips lines that short. Claude's counts are the same either way.</li>
           <li><b>Built with:</b> Claude Code.</li>
@@ -141,7 +158,7 @@
 
   <footer class="foot">
     <p>Excerpts: EY Canada, <a id="footSrc" target="_blank" rel="noopener"><em>Managing your personal taxes 2026-27: A Canadian perspective</em></a>, up to date as of November 5, 2026, shown with page numbers. Not tax advice. Unofficial: not affiliated with or endorsed by EY.</p>
-    <p>Abdallah Safi · <a href="https://github.com/PohTeyToe/ey-tax-desk-demo" target="_blank" rel="noopener">Source on GitHub</a> · <a href="https://www.linkedin.com/in/abdallah-safi" target="_blank" rel="noopener">LinkedIn</a></p>
+    <p>Built by <a href="https://github.com/PohTeyToe" target="_blank" rel="noopener">Abdallah Safi</a> as a work sample for EY's Forward Deployed Engineer role, Rapid Innovation Lab · <a href="https://github.com/PohTeyToe/ey-tax-desk-demo" target="_blank" rel="noopener">Source on GitHub</a> · <a href="https://www.linkedin.com/in/abdallah-safi" target="_blank" rel="noopener">LinkedIn</a></p>
   </footer>
   <script type="module" src="/src/main.ts"></script>
 </body>

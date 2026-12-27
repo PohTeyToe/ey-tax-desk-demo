@@ -2,44 +2,124 @@
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
 import { closeServer, openPage, sleep } from "./page.ts";
-import { typedCounts } from "./typed.ts";
+import { readFileSync } from "node:fs";
+import { asked } from "./phrasings.ts";
 
 after(closeServer);
 
-test("a typed result is never called cited or given a match score", async () => {
+const file = (f: string) => JSON.parse(readFileSync(new URL(`../public/data/${f}.json`, import.meta.url), "utf8"));
+const review = file("review");
+
+test("typing lists saved questions word for word, and changes nothing on the desk until one is chosen", async () => {
   const page = await openPage();
-  for (const q of ["How much is the adoption credit?", "Do I have to pay tax instalments?", "What is the tax filing deadline for 2027?", "zzzz", "Où déclarer ça?", "🎉"]) {
-    page.type(q);
-    assert.match(page.text("typed"), /^(Words match, unchecked|Declined)/, q);
-    assert.doesNotMatch(page.text("typed"), /cited|\d%/i, q);
-  }
-  page.type("How much is the adoption credit?");
-  assert.match(page.text("typed"), /^Words match, unchecked.*Nothing has checked that this answers you/);
-  assert.match(page.text("typeSec"), /not Claude\. This site calls no model/);
+  const before = page.text("asked") + page.text("table");
+  page.type("child care");
+  assert.equal(page.$("drop").hidden, false);
+  assert.equal(page.$("askInput").getAttribute("aria-expanded"), "true");
+  assert.ok(page.listed().length === 5 && page.listed().every((q) => asked.includes(q)));
+  assert.equal(page.text("asked") + page.text("table"), before);
+  page.type("");
+  assert.equal(page.$("drop").hidden, true);
   assert.deepEqual(page.errors, []);
   page.close();
 });
 
-test("a sentence that only shares the question's words is never presented as an answer", async () => {
+test("other words for a saved question show that question's own wording and say so", async () => {
   const page = await openPage();
-  page.type("When is the tax filing deadline?");   // finds the notice of objection deadline on page 12, which is wrong
-  const { shown, wrong } = typedCounts();
-  const box = page.$("typed"), at = page.text("typed");
-  assert.match(at, new RegExp(`^Words match, unchecked Word search only\\. About 1 in ${Math.round(shown / wrong)} sentences it shows is wrong\\. Claude is not live here\\..*notice of objection.*Nothing has checked that this answers you`));
-  assert.equal(box.querySelector(".stamp")!.className, "stamp match");
-  assert.doesNotMatch(at.replace("Nothing has checked that this answers you", ""), /answer|cited|quote checked|scale/i);
-  assert.equal(page.text("typeSec").startsWith("Try the word search I stopped"), true);
+  page.type("do canadian student loans have interest"); page.send();
+  assert.equal(page.text("askedLab"), "Closest saved question. Claude was asked");
+  assert.equal(page.text("askText"), "Do Canada Student Loans charge interest?");
+  assert.equal(page.text("stamp"), "Quote checked");
+  assert.match(page.text("status"), /Do Canada Student Loans charge interest\?.*interest was eliminated/);
+  page.type("Do Canada Student Loans charge interest"); page.send();
+  assert.equal(page.text("askedLab"), "Claude was asked", "the same words need no notice");
   page.close();
 });
 
-test("a decline says only what was checked: the closest sentence", async () => {
+test("a question nobody asked Claude gets no answer, only close questions to pick", async () => {
   const page = await openPage();
-  page.type("How much is the caregiver credit?");   // p126-8 holds every word, but the search looks at p126-1
-  assert.match(page.text("typed"), /^Declined The closest sentence it found does not hold all your key words\. In the closest sentence: caregiver ?credit ?Not in it: an amount/);
-  page.type("Can I claim diapers or orthopedic shoes?");
-  assert.doesNotMatch(page.text("typed"), /No single sentence|No passage uses/);
-  page.type("diapers zeppelin");   // page 133 lists "Diapers", a line too short for the search
-  assert.match(page.text("typed"), /^Declined It found no passage with these words\. It skips very short lines\./);
+  page.type("Is mortgage interest deductible on a rental property?"); page.send();
+  assert.equal(page.text("askedLab"), "You asked");
+  assert.equal(page.text("stamp"), "Not answered yet");
+  assert.equal(page.doc.querySelectorAll("#clip img, #clip mark, #sticky *").length, 0, "no quote is shown");
+  assert.ok(page.$("yearPick").hidden && page.$("calendar").hidden);
+  assert.match(page.text("clip"), /^Claude has not answered this one\. ?Closest saved questions/);
+  page.click(page.$("clip").querySelector("button")!);
+  assert.ok(asked.includes(page.text("askText")) && page.text("stamp") !== "Not answered yet");
+  page.chip("Gym");
+  assert.equal(page.text("stamp"), "Declined");
+  page.close();
+});
+
+test("a bare topic gets a list to pick from, not a refusal", async () => {
+  const page = await openPage();
+  for (const [q, about] of [["medical expenses", /medical/i], ["tuition", /tuition/i], ["moving expenses", /mov/i]] as const) {
+    page.type(q); page.send();
+    assert.equal(page.text("stamp"), "Pick one", q);
+    const offered = [...page.$("clip").querySelectorAll("button")].map((b) => b.textContent!);
+    assert.ok(offered.length > 1 && about.test(offered[0]) && offered.every((x) => asked.includes(x)), `${q}: ${offered}`);
+  }
+  page.close();
+});
+
+test("the box works from the keyboard", async () => {
+  const page = await openPage(), input = page.$("askInput");
+  page.type("scholarship"); page.key("ArrowDown"); page.key("ArrowDown");
+  assert.equal(input.getAttribute("aria-activedescendant"), "opt1");
+  assert.equal(page.$("opt1").getAttribute("aria-selected"), "true");
+  const want = page.listed()[1];
+  page.send();
+  assert.equal(page.text("askText"), want);
+  assert.equal((input as HTMLInputElement).value, want);
+  assert.ok(page.$("drop").hidden && !input.hasAttribute("aria-activedescendant"));
+  page.type("scholarship"); page.key("ArrowUp");
+  assert.equal(input.getAttribute("aria-activedescendant"), `opt${page.listed().length - 1}`, "up goes to the last one");
+  page.key("Escape");
+  assert.equal(page.$("drop").hidden, true);
+  page.close();
+});
+
+test("odd input is safe: markup, emoji, other scripts, control characters, very long text", async () => {
+  const page = await openPage();
+  for (const q of ["<img src=x onerror=alert(1)>", "\"><script>alert(1)</script>", "🎉🎉", "税金はいくら", "Où déclarer ça?", "\u202e\u0000abc", "$$$ ((( [[[ \\", "__proto__", "constructor", "instalments and moving ".repeat(5000)]) {
+    page.type(q); page.send();
+    assert.equal(page.text("stamp"), "Not answered yet", q.slice(0, 40));
+    assert.equal(page.doc.querySelectorAll("#desk script, #desk img").length, 0);
+  }
+  const before = page.text("asked");
+  for (const q of ["", "   "]) { page.type(q); page.send(); assert.equal(page.text("asked"), before, "nothing typed changes nothing"); }
+  assert.deepEqual(page.errors, []);
+  page.close();
+});
+
+test("every saved question opens with the right outcome, page and budget note", async () => {
+  const page = await openPage(), { runs } = file("claude"), raw = new Map([...runs[0].examples, ...runs[0].check, ...file("more").answers].map((a: any) => [a.q, a.raw]));
+  const buttons = [...page.$("all").querySelectorAll("button")];
+  assert.deepEqual(buttons.map((b) => b.textContent), asked);
+  buttons.forEach((b, i) => {
+    page.click(b);
+    const q = b.textContent!, r = review.find((x: any) => x.q === q), said = JSON.parse(raw.get(q)!), example = i < 6;
+    assert.equal(page.text("askText"), q);
+    assert.equal(page.text("stamp"), r?.hide ? "Not offered" : said.decline ? "Declined" : "Quote checked", q);
+    if (r?.hide) assert.ok(!page.text("desk").includes(said.quote), `${q}: the quote is not offered`);
+    if (r?.missed) assert.match(page.text("answer"), new RegExp(`a miss.*on p\\. ${r.missed.page}\\.`));
+    if (!example) {
+      assert.equal(page.text("sticky") !== "", !!r?.changes, `${q}: budget note`);
+      assert.equal(page.$("yearPick").hidden, !r?.changes, `${q}: a tax year is offered only where it changes something`);
+      assert.doesNotMatch(page.text("answer"), /written by hand/i, `${q}: short answers are for the examples only`);
+    }
+    if (r?.proposal) assert.match(page.text("table"), /Proposed.*if passed.*not law yet/, q);
+  });
+  page.close();
+});
+
+test("an amount given for 2026 is not passed off as a later year's", async () => {
+  const page = await openPage();
+  page.type("How much is the home accessibility tax credit?"); page.send();
+  page.press("years", 'data-y="2028"');
+  assert.match(page.text("answer"), /for 2026 only/);
+  page.press("years", 'data-y="2026"');
+  assert.doesNotMatch(page.text("answer"), /for 2026 only/);
   page.close();
 });
 
@@ -52,27 +132,10 @@ test("the corrected question says so, and what it was before", async () => {
   page.close();
 });
 
-test("every edit replaces the last result at once", async () => {
-  const page = await openPage();
-  page.type("How much is the adoption credit?");
-  page.type("Can I deduct my gym membership?");
-  assert.match(page.text("typed"), /^Declined/);
-  assert.doesNotMatch(page.text("typed"), /adoption/i);
-  page.close();
-});
-
-test("a long question is read to its end", async () => {
-  const page = await openPage();
-  assert.equal(page.$("ownInput").getAttribute("maxlength"), null);
-  page.type(`${"How much is the adoption credit? ".repeat(20)}And my zeppelin?`);
-  assert.match(page.text("typed"), /^Declined.*zeppelin/);
-  page.close();
-});
-
 test("the gym question stays declined whatever was typed, and no setting is hidden", async () => {
   const page = await openPage();
-  page.type("How much is the adoption credit?");
-  page.chip("Gym membership");
+  page.type("What is the most I can claim for adopting a child this year?"); page.send();
+  page.chip("Gym");
   assert.equal(page.text("stamp"), "Declined");
   assert.equal(page.text("sticky"), "");
   assert.equal(page.doc.querySelector("input[type=range]"), null);
@@ -89,7 +152,7 @@ test("the desk never changes by itself", async () => {
 
 test("the caregiver example is answered, and its year picks the rule", async () => {
   const page = await openPage();
-  page.chip("Caregiver credit");
+  page.chip("Caregiver");
   assert.equal(page.text("stamp"), "Quote checked");
   assert.match(page.text("sheetCap"), /p\. 126/);
   assert.match(page.text("sticky"), /p\. 9.*proposes making the Canada caregiver credit refundable/);
@@ -104,9 +167,9 @@ test("every example shows a short answer or a decline, labelled as a saved run",
   const page = await openPage();
   for (const b of [...page.$("qchips").children]) {
     page.click(b);
-    assert.match(page.text("answer"), b.textContent === "Gym membership" ? /^Claude declined/ : /Short answer written by hand/, b.textContent!);
+    assert.match(page.text("answer"), b.textContent === "Gym" ? /^Claude declined/ : /Short answer written by hand/, b.textContent!);
   }
-  assert.match(page.text("desk"), /saved run/);
-  assert.match(page.text("result"), /3 saved runs, December 24, 2026/);
+  assert.match(page.text("live"), /^145 saved Claude replies\. Nothing is live\.$/);
+  assert.match(page.text("checkSec"), /3 saved runs, December 24, 2026/);
   page.close();
 });

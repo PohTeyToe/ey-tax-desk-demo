@@ -11,7 +11,7 @@ const SAME: [RegExp, string][] = ([
   ["lifetime capital gains exemption|lcge", "lifetime capital gains exemption"],
   ["employee ownership trusts?|eot", "eot"],
   ["tax[- ]free savings accounts?|tfsas?", "tfsa"],
-  ["(?:tax[- ]free )?first home savings accounts?|fhsas?", "fhsa"],
+  ["(?:tax[- ]free )?first home savings(?: accounts?)?|fhsas?", "fhsa"],
   ["registered retirement savings plans?|rrsps?", "rrsp"],
   ["canada pension plan|cpp", "cpp"],
   ["gst ?/ ?hst|gst|hst", "gst"],
@@ -108,8 +108,9 @@ function compare(lib: Library, typed: Set<string>, i: number, prefix: string | n
 
 /** A saved question that asks the same thing, or null. Every key word typed must be in it, most of its own key words
  *  must have been typed, both must want the same kind of answer, and no second saved question may fit as well. */
-export const BAR = 0.6;
+export const BAR = 0.65;
 export function match(lib: Library, query: string): number | null {
+  if (query.length > 400) return null;   // too long to be one of these questions, and read() stops at 2,000 characters
   const q = read(query);
   const same = lib.read.findIndex((r) => r.plain === q.plain);
   if (same >= 0) return same;
@@ -117,11 +118,17 @@ export function match(lib: Library, query: string): number | null {
   if (!typed.size || (typed.size === 1 && q.kind === "other")) return null;   // "TFSA" is a topic, not a question
   const fits = lib.read.flatMap((r, i) => {
     const c = compare(lib, typed, i, null);
-    const kind = q.kind === r.kind || q.kind === "other" || r.kind === "other";
+    const kind = q.kind === r.kind || q.kind === "other";   // "What is it?" does not answer "What is its limit?"
     const narrower = [...r.words].some((w) => NARROW.has(w) && !typed.has(w));
     return c.typed === 1 && c.saved >= BAR && kind && !narrower ? [{ i, saved: c.saved }] : [];
   }).sort((a, b) => b.saved - a.saved);
   return fits.length && (fits.length === 1 || fits[0].saved - fits[1].saved > 0.1) ? fits[0].i : null;
+}
+
+/** "Medical expenses" names a topic and asks nothing: some saved question holds every key word of it. */
+export function isTopic(lib: Library, query: string): boolean {
+  const q = read(query), typed = [...q.words].map((w) => known(lib, w));
+  return q.kind === "other" && !/\?|^\W*(what|how|why|where|if|i|we|my)\b/i.test(query) && typed.length > 0 && typed.length <= 3 && lib.read.some((r) => typed.every((w) => r.words.has(w)));
 }
 
 /** Saved questions to pick from while typing, closest first. The last word may be half typed. */
@@ -132,5 +139,5 @@ export function suggest(lib: Library, query: string, k = 5): number[] {
   return lib.asked.map((_, i) => {
     const c = compare(lib, typed, i, last);
     return { i, score: i === best ? Infinity : c.shared * (0.5 + c.typed) * (1 + 0.3 * c.saved) * (q.kind === lib.read[i].kind ? 1.15 : 1), typed: c.typed };
-  }).filter((x) => x.score > 0 && (x.typed >= 0.3 || x.i === best)).sort((a, b) => b.score - a.score || a.i - b.i).slice(0, k).map((x) => x.i);
+  }).filter((x) => x.score > 0 && (x.typed >= 0.4 || x.i === best)).sort((a, b) => b.score - a.score || a.i - b.i).slice(0, k).map((x) => x.i);
 }

@@ -51,7 +51,7 @@ def main():
             item["today"] = pin(item["today"])
         if "proposals" in item:
             item["proposals"] = [{"term": p["term"], **(pin(p["quote"]) or {})} for p in item["proposals"]]
-    # What a person found on reading Claude's saved replies against the guide. A question with no entry was
+    # What the review found on reading Claude's saved replies against the guide. A question with no entry was
     # quoted or declined correctly, and no Budget 2026 item changes the rule it quotes.
     review = json.loads((ROOT / "pipeline/review.json").read_text(encoding="utf-8"))
     items = {i["id"]: i for i in desk["items"]}

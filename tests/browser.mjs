@@ -8,7 +8,7 @@ import * as playwright from "playwright";
 
 const url = process.argv[2] ?? "http://localhost:4173";
 const engines = process.argv[3]?.split(",") ?? ["chromium", "firefox", "webkit"];
-const TYPED = JSON.parse(readFileSync(new URL("typed.json", import.meta.url), "utf8")).map((x) => x.q);
+const TYPED = Object.values(JSON.parse(readFileSync(new URL("phrasings.json", import.meta.url), "utf8"))).flat().map((x) => x.q);
 const WIDTHS = [[1440, 900], [390, 844]];
 
 async function visit(engine, browser, [width, height]) {
@@ -29,25 +29,24 @@ async function visit(engine, browser, [width, height]) {
   const text = async (sel) => (await page.locator(sel).innerText()).trim();
   const where = `${engine} ${width}`;
 
-  // What is read and tabbed through first is also higher up. In one column the desk leads and the years follow the question.
+  // What is read and tabbed through first is also higher up: the scores above the desk on a wide screen, below it in one column.
   const order = () => page.evaluate(() => {
-    const ids = innerWidth <= 1100 ? ["intro", "askText", "yearCtl", "qchips", "table", "result", "checkSec"] : ["intro", "result", "askText", "qchips", "table", "yearCtl", "checkSec"];
-    const els = ids.map((id) => document.getElementById(id));
-    const column = innerWidth <= 1100 ? els : els.slice(2);
+    const desk = ["ask", "qchips", "askText", "yearCtl", "clip", "answer"];
+    const ids = innerWidth <= 1100 ? ["intro", ...desk, "result", "checkSec"] : ["intro", "result", ...desk, "checkSec"];
+    const els = ids.map((id) => document.getElementById(id)), beside = innerWidth <= 720 ? [] : ["yearCtl", "answer"];
+    const column = els.filter((e) => !beside.includes(e.id));
     return els.every((e, i) => !i || els[i - 1].compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING)
       && column.every((e, i) => !i || column[i - 1].getBoundingClientRect().bottom <= e.getBoundingClientRect().top + 1);
   });
   assert.ok(await order(), `${where}: reading order and screen order differ`);
-  if (width === 390) {
-    const bottom = await page.evaluate(() => Math.max(...["askText", "years"].map((id) => document.getElementById(id).getBoundingClientRect().bottom)));
-    assert.ok(bottom < height && await top("clip") < height - 100, `${where}: the question, years and quoted page are not on the first screen`);
-  }
+  const bottom = await page.evaluate((ids) => Math.max(...ids.map((id) => document.getElementById(id).getBoundingClientRect().bottom)), width === 390 ? ["askInput", "askText", "years"] : ["result", "desk"]);
+  assert.ok(bottom < height && await top("clip") < height - 100, `${where}: the box, the question and the quoted page are not on the first screen`);
 
   // Nothing moves by itself. The old tour changed the question every 8.2 seconds.
   await page.waitForTimeout(300);
-  const before = [await top("checkSec"), await top("typeSec"), await text("#askText")];
+  const before = [await top("checkSec"), await top("allSec"), await text("#askText")];
   await page.waitForTimeout(9500);
-  assert.deepEqual([await top("checkSec"), await top("typeSec"), await text("#askText")], before, `${where}: the page moved while idle`);
+  assert.deepEqual([await top("checkSec"), await top("allSec"), await text("#askText")], before, `${where}: the page moved while idle`);
   const shift = engine === "chromium" ? await page.evaluate(() => window.shift) : null;
   if (shift !== null) assert.ok(shift < 0.02, `${where}: layout shift on load ${shift}`);
 
@@ -57,6 +56,7 @@ async function visit(engine, browser, [width, height]) {
   if (process.env.SHOTS) for (const fullPage of [true, false]) await page.screenshot({ path: `${process.env.SHOTS}/${engine}-${width}-${fullPage ? "full" : "top"}.png`, fullPage });
   for (const chip of await page.locator("#qchips button").all()) {
     await chip.click();
+    if (await page.locator("#yearPick").isHidden()) { await still("checkSec", before[0], "the desk changed height"); continue; }
     for (const y of await page.locator("#years button").all()) {
       await y.click();
       await still("checkSec", before[0], "the desk changed height");
@@ -65,22 +65,31 @@ async function visit(engine, browser, [width, height]) {
   assert.equal((await text("#stamp")).toLowerCase(), "declined", `${where}: gym membership`);
   for (const b of await page.locator("#pairs button").all()) {
     await b.click();
-    await still("typeSec", before[1], "the comparison changed height");
+    await still("allSec", before[1], "the comparison changed height");
   }
 
-  // Every budget tab and all 48 typed questions leave the next section where it was.
-  const how = await top("howSec"), tabs = await top("tabsSec");
+  // Every budget tab leaves the next section where it was.
+  const how = await top("howSec");
   for (const b of await page.locator("#tabs button").all()) {
     await b.click();
     await still("howSec", how, `the budget tab "${await b.innerText()}" moved the next section`);
   }
   const looks = await page.locator("#tabs button").evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor));
   assert.ok(looks.at(-1) !== looks[0] && looks.slice(0, -1).every((c) => c === looks[0]), `${where}: the chosen budget tab is not highlighted`);
-  const input = page.locator("#ownInput");
-  for (const q of [...TYPED, "", "tax", "zzzz"]) {
-    await input.fill(q);
-    await still("tabsSec", tabs, `the typed question "${q}" moved the next section`);
-  }
+
+  // Opening any saved question, or typing or sending any of the 150 phrasings, leaves the next section and the box where they were.
+  const moved = await page.evaluate((typed) => {
+    const $ = (id) => document.getElementById(id), y = (id) => $(id).getBoundingClientRect().top + scrollY, input = $("askInput");
+    const at = [y("checkSec"), y("ask")], bad = [], check = (what) => { if (Math.abs(y("checkSec") - at[0]) >= 1 || Math.abs(y("ask") - at[1]) >= 1 || document.documentElement.scrollWidth > innerWidth) bad.push(what); };
+    // A click on the full list also scrolls and focuses, so go through the box, as a visitor does.
+    for (const q of [...document.querySelectorAll("#all button")].map((b) => b.textContent).concat(typed, "", "tax", "budget 2026", "medical expenses", "caregiver", "capital gains exemption", "🎉", "instalments and moving ".repeat(250), "W".repeat(300))) {
+      input.value = q; input.dispatchEvent(new Event("input", { bubbles: true })); check(`typing "${q.slice(0, 80)}"`);
+      $("ask").requestSubmit(); check(`sending "${q.slice(0, 80)}"`);
+      for (const b of $("years").querySelectorAll("button")) if (!$("yearPick").hidden) { b.click(); check(`${b.textContent} for "${q}"`); }
+    }
+    return bad;
+  }, TYPED);
+  assert.deepEqual(moved, [], `${where}: the page moved`);
 
   // The headline breaks only between sentences. On a phone every example chip is on screen and easy to tap.
   assert.deepEqual(await page.locator("h1 > span").evaluateAll((els) => els.map((e) => Math.round(e.offsetHeight / parseFloat(getComputedStyle(e).lineHeight)))), [1, 1, 1], `${where}: headline`);
@@ -88,23 +97,41 @@ async function visit(engine, browser, [width, height]) {
   assert.equal(chips.length, 6);
   for (const [l, r, h] of chips) assert.ok(l >= 0 && r <= width && (width > 720 || h >= 44), `${where}: chip ${l} to ${r}, ${h} tall`);
   assert.equal(await page.locator('a[href="https://www.linkedin.com/in/abdallah-safi"]').count(), 2);
+  assert.ok((await text(".top")).includes("Unofficial") && (await text(".top")).includes("Abdallah Safi"), `${where}: name and unofficial line`);
 
-  // The reviewer's question: the words match, the sentence is wrong, and the page says so before showing it.
-  await input.fill("When is the tax filing deadline?");
-  assert.match(await text("#typed"), /^words match, unchecked\s+Word search only\. About 1 in 4 sentences it shows is wrong\. Claude is not live here\.\s[^]*notice of objection/i, `${where}: deadline`);
-  if (process.env.SHOTS) for (const id of ["typeSec", "tabsSec", "desk"]) await page.locator(`#${id}`).screenshot({ path: `${process.env.SHOTS}/${engine}-${width}-${id}.png` });
+  // The question box, by real keys: the list lies over the desk, arrows choose, Enter opens, the wording shown is the saved one.
+  const input = page.getByRole("combobox", { name: "Ask a tax question" });
+  await input.fill("");
+  await input.pressSequentially("mortgage inter");
+  assert.equal(await input.getAttribute("aria-expanded"), "true");
+  const option = page.getByRole("option").first(), wanted = await option.innerText();
+  assert.equal(wanted, "Can I deduct mortgage interest if I work from home?", where);
+  assert.ok(await option.evaluate((e) => { const r = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(r.left + 20, r.top + 10)); }), `${where}: the list is covered`);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${engine}-${width}-typing.png` });
+  await page.keyboard.press("ArrowDown");
+  assert.equal(await option.getAttribute("aria-selected"), "true");
+  await page.keyboard.press("Enter");
+  assert.equal(await text("#askText"), wanted);
+  assert.equal((await text("#stamp")).toLowerCase(), "quote checked");
+  assert.match(await page.getByRole("status").textContent(), /Page 72: As a homeowner, you cannot deduct/);
+  await input.fill("home internet");
+  await page.getByRole("option").first().click();
+  assert.equal(await text("#askText"), "Can I deduct my home internet if I work from home?", `${where}: picked with the pointer`);
 
-  // Typed questions.
-  for (const [q, want] of [["What is the tax filing deadline for 2027?", "declined"], ["How much child care can I deduct for a 5 year old?", "declined"],
-    ["How much is the adoption credit?", "words match, unchecked"], ["zzzz 🎉", "declined"]]) {
+  // Sent as typed: a match says it is the closest saved question. No match shows no quote.
+  for (const [q, label, stamp] of [["am i a first time home buyer", "Closest saved question. Claude was asked", "quote checked"], ["rrsp limit", "Closest saved question. Claude was asked", "declined"],
+    ["Is mortgage interest deductible on a rental property?", "You asked", "not answered yet"], ["zzzz 🎉", "You asked", "not answered yet"], ["<b>instalments</b> for my zeppelin", "You asked", "not answered yet"]]) {
     await input.fill(q);
-    assert.equal((await text("#typed .stamp")).toLowerCase(), want, `${where}: ${q}`);
-    assert.doesNotMatch(await text("#typed"), /cited|100%/i);
+    await page.keyboard.press("Enter");
+    assert.deepEqual([await text("#askedLab"), (await text("#stamp")).toLowerCase()], [label, stamp], `${where}: ${q}`);
+    if (label === "You asked") assert.equal(await page.locator("#clip img, #clip mark").count(), 0, `${where}: ${q} shows a quote`);
   }
+  if (process.env.SHOTS) for (const id of ["desk", "checkSec", "allSec"]) await page.locator(`#${id}`).screenshot({ path: `${process.env.SHOTS}/${engine}-${width}-${id}.png` });
   const long = "instalments and moving ".repeat(250);
   await input.fill(long);
   assert.equal((await input.inputValue()).length, long.length, `${where}: input was cut`);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${where}: sideways scroll`);
+  await page.keyboard.press("Escape");
 
   // Turning a phone or resizing a window keeps both orders right.
   for (const w of [1440 + 390 - width, width]) {
@@ -113,7 +140,16 @@ async function visit(engine, browser, [width, height]) {
     assert.ok(await order(), `${where}: order after resizing to ${w}`);
   }
 
-  // Keyboard.
+  // Keyboard. The first stop is the link that skips to the box, and tabbing on from the box reaches Ask, then the examples.
+  if (engine !== "webkit") {   // WebKit leaves links out of the tab order by default
+    await page.reload();
+    await page.waitForSelector("#pair .half");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Enter");
+    assert.equal(await page.evaluate(() => document.activeElement.id), "askInput", `${where}: skip link`);
+    await page.keyboard.press("Tab");
+    assert.equal(await page.evaluate(() => document.activeElement.textContent), "Ask", `${where}: tab order`);
+  }
   await page.locator("#qchips button").first().focus();
   await page.keyboard.press("Enter");
   assert.equal(await page.locator("#qchips button").first().getAttribute("aria-pressed"), "true", `${where}: keyboard`);

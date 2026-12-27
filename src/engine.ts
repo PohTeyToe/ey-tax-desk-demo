@@ -3,6 +3,7 @@
 // 2. Saved Claude runs over the same search's top passages: check that each quote is really there.
 // 3. Budget check: does a Budget 2026 item on pages 8-12 use the cited passage's words?
 // 4. The error check: one set of questions, one rule, both systems.
+// Matching a visitor's words to a saved question is in match.ts.
 
 export type Passage = {
   id: string; page: number; kind: string; text: string; chapter: string; section: string; sentences: string[];
@@ -42,18 +43,18 @@ export function tokens(s: string): string[] {
 }
 
 /** Added to a "how much" question and to every sentence that states an amount, so the two find each other. */
-const HOW_MUCH = "$?";
+export const HOW_MUCH = "$?";
 const AMOUNT = /[$%]/;
-const sentenceTokens = (s: string) => (AMOUNT.test(s) ? [...tokens(s), HOW_MUCH] : tokens(s));
+export const sentenceTokens = (s: string) => (AMOUNT.test(s) ? [...tokens(s), HOW_MUCH] : tokens(s));
 
-const isAmount = (t: string) => /^[\d.]+$/.test(t);
+export const isAmount = (t: string) => /^[\d.]+$/.test(t);
 
 function stem(t: string): string {
   if (/^\$?[\d,.]+$/.test(t)) return t.replace(/[$,]/g, "");
   if (t.length > 4 && t.endsWith("ies")) t = t.slice(0, -3) + "y";
   else if (t.length > 4 && /(ss|sh|ch|x)es$/.test(t)) t = t.slice(0, -2);
   else if (t.length > 3 && t.endsWith("s") && !t.endsWith("ss")) t = t.slice(0, -1);
-  if (SAME[t]) t = SAME[t];
+  if (Object.hasOwn(SAME, t)) t = SAME[t];   // not SAME[t] alone: "constructor" is on every object
   // deduct, deducted, deductible and deduction meet; so do move, moved and moving.
   const cut = t.replace(/(ible|able|ion|ing|ed)$/, "");
   if (cut.length >= 3 && /[aeiouy]/.test(cut)) t = cut;
@@ -182,7 +183,7 @@ export type Verdict =
   | { kind: "decline"; closest: Hit | null; broad?: boolean };
 
 /** One word ("tax", "When do I file?") matches dozens of passages equally well, so there is nothing to pick on. */
-const tooBroad = (query: string) => new Set(tokens(query).filter((t) => t !== "must" && !isAmount(t))).size < 2;
+export const tooBroad = (query: string) => new Set(tokens(query).filter((t) => t !== "must" && !isAmount(t))).size < 2;
 
 /** Cite the first passage on the shortlist, only when enough of the question's weight is in it. */
 export function decide(ix: Index, query: string): Verdict {
@@ -199,25 +200,6 @@ export function budgetFor(desk: Desk, query: string, p: Passage, cited: string):
   const near = (m: Match) => (m.item.terms.some((t) => uses(query, t)) ? -1
     : Math.min(...m.item.terms.map((t) => (uses(cited, t) ? low.indexOf(t) : Infinity))));
   return budgetCheck(desk, p).map((m) => ({ m, at: near(m) })).sort((a, b) => (a.at === b.at ? 0 : a.at - b.at)).map((x) => x.m);
-}
-
-// ---------- a visitor's typed question ----------
-export type Typed = { found: string[]; missing: string[]; near: { p: Passage; sentence: number }[]; match: boolean; broad: boolean };
-
-/** Word search on a typed question. It knows words, not meaning, so it never claims an answer. It shows a sentence
- *  as a word match only when that one sentence holds every word that matters in the question, years and amounts
- *  included, and an amount if the question asks "how much". Otherwise it declines and lists the nearest passages. */
-export function typed(ix: Index, query: string): Typed {
-  const near = shortlist(ix, query).map((h) => ({ p: h.p, sentence: bestSentence(ix, h.p, query) }));
-  const has = new Set(near.length ? sentenceTokens(near[0].p.sentences[near[0].sentence]) : []);
-  const found: string[] = [], missing: string[] = [];
-  for (const word of new Set(query.match(/[\p{L}\p{N}$][\p{L}\p{N}$'’.,-]*/gu) ?? [])) {
-    const ts = tokens(word);
-    if (ts.length) (ts.every((t) => has.has(t)) ? found : missing).push(word.replace(/[.,'’-]+$/, ""));
-  }
-  if (/\bhow much\b/i.test(query) && !has.has(HOW_MUCH)) missing.push("an amount");
-  const broad = tooBroad(query);
-  return { found, missing, near, match: !!near.length && !missing.length && !broad, broad };
 }
 
 /** Which rule holds for a tax year: the chapter's, or the budget proposal's. */
@@ -284,6 +266,15 @@ export type Saved = {
 
 /** The extra questions, asked once each. They are not part of the check. */
 export type More = Omit<Saved, "runs"> & { started: string; calls: number; answers: SavedAnswer[] };
+
+/** What the review found on reading a saved reply against the guide (pipeline/review.json, pinned by resolve.py).
+ *  hide: the quote is real but does not answer. missed: Claude declined, yet these pages answer it here.
+ *  changes and note: the budget item that would change the quoted rule. proposal: the quote is itself a proposal.
+ *  later: what to say about the amount for years after 2026. */
+export type Review = {
+  q: string; hide?: string; missed?: Pin; hint?: string; changes?: string; note?: Pin; later?: string;
+  proposal?: { from: number | null; label: string };
+};
 
 /** The user message for one question. The rules are in pipeline/prompt.md. */
 export const message = (q: string, shown: Passage[]) =>

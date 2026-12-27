@@ -595,7 +595,7 @@
   },
   {
    "id": "q-caregiver",
-   "chip": "Caregiver credit",
+   "chip": "Caregiver",
    "item": "caregiver",
    "q": "I support my infirm father. Will the caregiver credit pay me if I owe no tax?",
    "answer": {
@@ -605,7 +605,7 @@
   },
   {
    "id": "q-moving",
-   "chip": "Moving for school",
+   "chip": "Moving",
    "item": "flat",
    "q": "I moved 300 km to start university. Can I deduct my moving costs?",
    "answer": {
@@ -615,7 +615,7 @@
   },
   {
    "id": "q-gym",
-   "chip": "Gym membership",
+   "chip": "Gym",
    "item": null,
    "q": "Can I deduct my gym membership?",
    "answer": null

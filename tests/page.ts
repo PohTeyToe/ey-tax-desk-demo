@@ -32,10 +32,14 @@ export async function openPage({ reduced = true } = {}) {
     text: (id: string) => $(id).textContent!.replace(/\s+/g, " ").trim(),
     chip: (name: string) => click([...$("qchips").children].find((b) => b.textContent === name)!),
     press: (group: string, data: string) => click($(group).querySelector(`[${data}]`)!),
+    /** Type into the question box without sending it. */
     type(value: string) {
-      ($("ownInput") as HTMLInputElement).value = value;
-      $("ownInput").dispatchEvent(new window.Event("input", { bubbles: true }));
+      ($("askInput") as HTMLInputElement).value = value;
+      $("askInput").dispatchEvent(new window.Event("input", { bubbles: true }));
     },
+    key: (key: string) => $("askInput").dispatchEvent(new window.KeyboardEvent("keydown", { key, bubbles: true, cancelable: true })),
+    send: () => $("ask").dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true })),
+    listed: () => [...$("options").children].map((o) => o.textContent!),
     close: () => window.close(),
   };
 }

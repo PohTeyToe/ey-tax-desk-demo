@@ -1,9 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { bestSentence, budgetCheck, budgetFor, buildIndex, decide, firstPublished, isPointer, judge, proposalFor, readSaved, ruleFor, score, search, strictest, tokens, typed, wordSearch } from "../src/engine.ts";
-import { fillNumbers } from "../pipeline/numbers.ts";
-import { fresh, typedCounts } from "./typed.ts";
+import { bestSentence, budgetCheck, budgetFor, buildIndex, decide, firstPublished, isPointer, judge, proposalFor, readSaved, ruleFor, score, search, strictest, tokens, wordSearch } from "../src/engine.ts";
+import { extra, fillNumbers } from "../pipeline/numbers.ts";
+import { fresh, typed, typedCounts } from "./typed.ts";
+import { asked, library, matchCounts, phrasings } from "./phrasings.ts";
+import { buildLibrary, match, suggest } from "../src/match.ts";
 
 const read = (f: string) => JSON.parse(readFileSync(new URL(`../public/data/${f}`, import.meta.url), "utf8"));
 const corpus = read("corpus.json"), desk = read("desk.json"), clips = read("clips.json"), check = read("check.json"), saved = read("claude.json");
@@ -206,14 +208,79 @@ test("typed questions the reviewer saw answered wrongly are declined", () => {
   for (const q of ["What is the tax filing deadline for 2027?", "How much child care can I deduct for a 5 year old?", "Can I deduct my gym membership?"]) assert.equal(typed(ix, q).match, false, q);
 });
 
-test("48 fresh typed questions: the error rate the page and README state", () => {
+test("48 fresh typed questions: the measured result the README keeps", () => {
   const n = typedCounts();
   assert.deepEqual(n, { asked: 48, shown: 11, wrong: 3, missed: 24 });
-  assert.ok(html.includes(`Tested on ${n.asked} new questions: ${n.shown} sentences shown, ${n.wrong} of them wrong. It declined ${n.missed} that these pages do answer.`));
+  for (const [label, count] of [["Sentence shown, right", n.shown - n.wrong], ["Sentence shown, wrong", n.wrong], ["Rightly declined", n.asked - n.shown - n.missed], ["Declined, but the pages answer it", n.missed]]) assert.ok(readme.includes(`| ${label} | ${count} |`), String(label));
 });
 
 test("the older, looser bar gets as many of the 48 wrong as the README says", () => {
   const wrong = fresh.filter(({ q, right }) => judge(right, wordSearch(ix, q)) === "wrong").length;
   assert.equal(wrong, 21);
   assert.ok(readme.includes(`the older, looser bar gets ${wrong} of ${fresh.length} wrong`));
+});
+
+// ---------- the extra questions and the question box ----------
+const more = read("more.json"), review = read("review.json"), run1 = saved.runs[0];
+const replies = [...run1.check, ...run1.examples, ...more.answers];
+
+test("the extra questions are the committed ones, run once each the same way, and apart from the check", () => {
+  assert.deepEqual(more.answers.map((a: any) => a.q), JSON.parse(readFileSync(new URL("../pipeline/more.json", import.meta.url), "utf8")));
+  assert.deepEqual([more.model, more.effort, more.prompt], [saved.model, saved.effort, saved.prompt]);
+  assert.ok(more.calls <= 120);
+  for (const a of more.answers) assert.deepEqual(a.shown, search(ix, a.q, 8).map((h) => h.p.id), a.q);
+  assert.equal(new Set(replies.map((a) => a.q)).size, replies.length, "no question is in two sets");
+  assert.equal(check.questions.length, 24);
+});
+
+test("the counts on the page and in the README are the measured ones", () => {
+  assert.deepEqual(extra, { asked: 115, quoted: 83, declined: 32, rejected: 0, hidden: 3, missed: 13 });
+  assert.ok(html.includes("115 more were run once, on December 26, 2026. Claude quoted the guide for 83 and declined 32. 0 quotes failed the check."));
+  assert.ok(html.includes("3 quotes are real but do not answer") && html.includes("13 declines were misses") && html.includes("never count toward the scores"));
+  for (const [label, count] of [["Quoted, and the quote answers", extra.quoted - extra.hidden], ["Quoted, but the quote does not answer. Not offered", extra.hidden], ["Quote rejected by the code", extra.rejected], ["Rightly declined", extra.declined - extra.missed], ["Declined, but these pages answer it", extra.missed]]) assert.ok(readme.includes(`| ${label} | ${count} |`), String(label));
+});
+
+test("the review of each reply holds up against the data", () => {
+  for (const r of review) {
+    const a = replies.find((x) => x.q === r.q), reply = readSaved(ix, a);
+    assert.equal(reply.kind, r.missed ? "decline" : "cite", r.q);
+    if (r.missed) assert.ok(!a.shown.includes(r.missed.passage), `${r.q}: Claude was never shown the passage`);
+    for (const pin of [r.missed, r.note]) if (pin) {
+      assert.ok(pin.sentences.map((i: number) => P(pin.passage).sentences[i]).join(" ").replace(/’/g, "'").includes(pin.quote.replace(/’/g, "'")), r.q);
+      assert.ok(clips[pin.passage], `${pin.passage} has a cut-out`);
+    }
+    if (r.changes) assert.ok(item(r.changes) && isBudget(r.note.page) && reply.kind === "cite" && reply.p.page > 0, r.q);
+    if (r.proposal && reply.kind === "cite") assert.ok(isBudget(reply.p.page) || reply.p.page === 56, r.q);
+  }
+  // A quote from the budget's own pages is marked as a proposal, unless the sentence states today's rule.
+  for (const a of replies.filter((x) => !run1.examples.includes(x))) {
+    const reply = readSaved(ix, a), r = review.find((x: any) => x.q === a.q);
+    if (reply.kind !== "cite") continue;
+    if (!r?.hide) assert.ok(clips[reply.p.id], `${reply.p.id} has a cut-out`);
+    if (/propos|2026 federal budget/i.test(reply.quote)) assert.ok(r?.proposal, `${a.q} is a proposal`);
+  }
+});
+const isBudget = (page: number) => page >= 8 && page <= 12;
+
+test("150 phrasings: none gets another question's answer, and the counts are the published ones", () => {
+  const sets = Object.values(phrasings).map(matchCounts), sum = (k: "asked" | "right" | "listed" | "refused" | "wrong") => sets.reduce((t, x) => t + x.n[k], 0);
+  assert.deepEqual(sets.flatMap((x) => x.notes.filter((n) => n.startsWith("wrong"))), []);
+  const all = [sum("asked"), sum("right"), sum("listed"), sum("refused"), sum("wrong")];
+  assert.ok(readme.includes(`| Rule as it stands, all three sets | ${all.join(" | ")} |`), all.join(" | "));
+  // Where a saved question fits but the words were not close enough, it is in the list to pick from.
+  for (const { q, want } of Object.values(phrasings).flat()) if (want.length && match(library, q) === null) assert.ok(suggest(library, q).some((i) => want.includes(asked[i])), q);
+});
+
+test("no saved question is mistaken for another, and each finds itself", () => {
+  asked.forEach((q, i) => {
+    assert.equal(match(library, q), i);
+    assert.equal(match(library, `  ${q.toUpperCase()} `), i);
+    assert.equal(match(buildLibrary(asked.filter((_, j) => j !== i)), q), null, q);
+  });
+});
+
+test("a word that matters is never skipped: numbers, years, places and long text", () => {
+  for (const q of ["How much child care can I deduct for a 5-year-old?", "When is my personal tax return due in 2031?", "How much is the lifetime capital gains exemption in Alberta?", "tfsa", "",
+    `${"How much is the adoption credit? ".repeat(80)}And my zeppelin?`]) assert.equal(match(library, q), null, q.slice(0, 60));
+  assert.equal(asked[match(library, "do i pay tax on bitcon?")!], "Do I pay tax on bitcoin?", "one slip of the finger is forgiven");
 });

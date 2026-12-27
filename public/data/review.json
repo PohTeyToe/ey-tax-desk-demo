@@ -253,6 +253,7 @@
  {
   "q": "How much is the home accessibility tax credit?",
   "changes": "flat",
+  "later": "The guide gives this amount for 2026 only.",
   "note": {
    "passage": "p10-12",
    "page": 10,
@@ -265,6 +266,7 @@
  {
   "q": "What is the most I can claim for adopting a child this year?",
   "changes": "flat",
+  "later": "The guide gives this amount for 2026 only.",
   "note": {
    "passage": "p10-13",
    "page": 10,
@@ -277,6 +279,7 @@
  {
   "q": "How much can a tradesperson deduct for temporary relocation?",
   "changes": "flat",
+  "later": "The guide says this amount is indexed from 2027.",
   "note": {
    "passage": "p10-11",
    "page": 10,
