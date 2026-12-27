@@ -4,7 +4,7 @@ import { tokens } from "./engine.ts";
 
 /** Different words for one thing. Longer phrases come first. "~" marks a word that only says what kind of answer is wanted. */
 const SAME: [RegExp, string][] = ([
-  ["first[- ]time home ?buyers?|first home buyers?", "firsthome"],
+  ["first[- ]time (?:home ?)?buyers?|first home buyers?", "firsthome"],
   ["home buyers'? plan|hbp", "hbp"],
   ["alternative minimum tax|minimum tax|amt", "amt"],
   ["capital cost allowance|cca", "cca"],
@@ -128,9 +128,33 @@ export function match(lib: Library, query: string): number | null {
   return fits.length && (fits.length === 1 || fits[0].saved - fits[1].saved > 0.1) ? fits[0].i : null;
 }
 
-/** Words a visitor uses for one thing and the guide for another. For the list only, where a near miss is still a help. */
-const NEAR: Record<string, string> = Object.fromEntries(([["miss", "late"], ["missed", "late"], ["forgot", "late"], ["disabled", "infirm"], ["landlord", "rental"], ["condo", "home"], ["bursary", "scholarship"]])
-  .map(([a, b]) => [tokens(a)[0], tokens(b)[0]]));
+/** Everyday words, and what the saved questions and the guide call the same thing. For the list only: a near miss there
+ *  still helps, and nothing opens because of it. Several words on the right mean any of them will do. */
+const NEAR = new Map<string, string[]>();
+for (const [said, means] of Object.entries({
+  "miss missed forgot overdue behind": "late", "fine fines punishment": "penalty", "disabled elderly aging senior seniors": "infirm parent",
+  "bursary bursaries grant fellowship award": "scholarship research", "osap": "loan", "class classes course college campus degree textbook": "school student tuition",
+  "macbook ipad chromebook": "laptop", "wifi broadband": "internet", "truck van suv tesla ev mileage gas driving": "car perkm", "km kms kilometre kilometres reimburses reimbursed": "perkm",
+  "electrician plumber carpenter welder roofer apprentice construction": "tradesperson trade", "crew site jobsite": "relocation",
+  "landlord tenant tenants airbnb vrbo duplex triplex basement sublet": "rental rent", "condo apartment property place cabin": "home", "cabin": "cottage",
+  "brother sister cousin uncle aunt relative relatives": "family", "sold sale selling": "sell", "company firm shop startup": "business", "corporation": "business",
+  "doctor dentist dental surgery hospital clinic glasses eyeglasses therapy physio braces treatment": "medical", "pills drugs medication medicine prescriptions": "prescription medical",
+  "drive flight hotel parking": "travel", "ramp grab bathroom renovate renovation renovating stairlift": "renovation accessibility", "suite basement": "suite",
+  "slips receipt proof paperwork invoices": "receipt", "camp babysitter preschool kindergarten": "childcare",
+  "immigrant immigrated newcomer immigration landed": "moved", "abroad overseas offshore india china mexico france europe uk england": "foreign",
+  "arizona california texas hawaii york nevada": "florida unitedstates", "irs": "unitedstates", "assets asset": "property investment foreign",
+  "mailing moved": "address moving", "reassessed reassessment audit audited": "assessment object", "disagree fight contest": "object",
+  "boss employer's": "employer", "remote telework": "homeoffice", "salesperson salesman saleswoman": "commission", "farmer farmland": "farm",
+  "shares stock investments": "stock shares", "dog": "dog animal", "nurse": "caregiver",
+  "file filed filing": "return", "owe owing": "owe",
+}) as [string, string][]) for (const w of said.split(" ")) {
+  const k = tokens(w)[0]; if (k) NEAR.set(k, [...new Set([...(NEAR.get(k) ?? []), ...tokens(means)])]);
+}
+/** Small talk around the question. It says nothing about which question is meant, so it does not count against one. */
+const CHAT = new Set(tokens("i've i'd she he her his hers own owns owned run runs ago before after then when while last next month week day today now still again already supposed " +
+  "allowed able want need trying think wondering hi hello thanks good give gave given take takes took taking put keep earn earns earned more than some one two three ten few lot lots every all both same back because since until " +
+  "during only it's that's there's what's whats bought buying buy make made go going went come thing things something anything nothing new old actually ok okay yes percent money cheap cheaply expensive tell told say said ask asked see find " +
+  "start started happen happens happened really very too out up down off over under into without got gets getting im ive dont didn't don't didnt wasn't can't cant won't isn't was were been being has had live lives living"));
 /** Words that say what is wanted, not what it is about. They count half, so "minimum tax rate" is about minimum tax. */
 const WANTED = new Set(tokens("rate penalty report credit money back"));
 /** A word that sits in one question out of ten says too little to bring a question up by itself ("deduct", "credit"). */
@@ -140,21 +164,21 @@ const TELLING = Math.log(1 + 10);
  *  behind it counts half. Only questions about as close as the closest are kept, so weak ones are left out
  *  rather than used to fill the list. While typing, the last word may be half typed. */
 export function suggest(lib: Library, query: string, k = 5, typing = true): number[] {
-  const q = read(query), words = [...q.words].map((w) => known(lib, w));
-  const last = typing && /[\p{L}\p{N}]$/u.test(query) ? words.at(-1) ?? "" : "", top = Math.log(1 + lib.asked.length);
+  const q = read(query), words = [...q.words].filter((w) => !CHAT.has(w)).map((w) => known(lib, w));
+  const last = typing && /[\p{L}\p{N}]$/u.test(query) ? words.at(-1) ?? "" : "", strange = 3;   // a word no saved question knows
   const best = match(lib, query);
   const scored = lib.asked.map((_, i) => {
     const own = lib.read[i].words, behind = lib.quoted[i];
     let all = 0, got = 0, telling = false, form = false;   // a form number is enough by itself
     for (const w of new Set(words)) {
-      const as = [w, ...(Object.hasOwn(NEAR, w) ? [NEAR[w]] : [])], weight = Math.max(...as.map((x) => lib.rare.get(x) ?? 0)) * (WANTED.has(w) ? 0.5 : 1) || top;
+      const as = [w, ...(NEAR.get(w) ?? [])], weight = Math.max(...as.map((x) => lib.rare.get(x) ?? 0)) * (WANTED.has(w) ? 0.5 : 1) || strange;
       const share = own.has(w) ? 1 : as.some((x) => own.has(x)) ? 0.9 : as.some((x) => behind.has(x)) ? 0.5
         : w === last && w.length > 1 && [...own].some((x) => x.startsWith(w)) ? 0.5 : 0;
       all += weight; got += share * weight;
       if (share && weight >= (WANTED.has(w) ? 0.5 : 1) * TELLING) telling = true;
       if (own.has(w) && /^t\d/.test(w)) form = true;
     }
-    const score = telling && (form || got / all >= 0.3) ? got * (q.kind === lib.read[i].kind ? 1.15 : 1) : 0;
+    const score = telling && (form || got / all >= 0.3) ? got * (q.kind === lib.read[i].kind ? 1.25 : 1) : 0;
     return { i, score: i === best ? Infinity : score };
   }).filter((x) => x.score > 0).sort((a, b) => b.score - a.score || a.i - b.i);
   const bar = 0.65 * (scored.find((x) => x.score < Infinity)?.score ?? 0);

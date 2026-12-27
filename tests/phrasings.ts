@@ -25,11 +25,11 @@ export function matchCounts(set: Phrasing[]) {
   return { n, notes };
 }
 
-/** The 40 visitor phrasings, as a visitor would feel them: Enter, then at most one tap on a card. */
-export const visitor: Phrasing[] = read("visitor.json");
-export function visitorCounts() {
+/** Two sets of 40 visitor phrasings, as a visitor would feel them: Enter, then at most one tap on a card. */
+export const visitor: Record<"first" | "second", Phrasing[]> = read("visitor.json");
+export function visitorCounts(set: Phrasing[]) {
   const n = { opened: 0, oneTap: 0, wrongOnly: 0, nothing: 0, openedWrong: 0, uncoveredNothing: 0, uncoveredCards: 0, uncoveredOpened: 0 }, notes: string[] = [];
-  for (const { q, want } of visitor) {
+  for (const { q, want } of set) {
     const i = match(library, q), cards = i === null ? closest(library, q, hidden).map((x) => asked[x]) : [];
     const o = want.length
       ? i !== null ? (want.includes(asked[i]) ? "opened" : "openedWrong") : !cards.length ? "nothing" : cards.some((c) => want.includes(c)) ? "oneTap" : "wrongOnly"
