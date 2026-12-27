@@ -143,6 +143,75 @@ test("every saved question opens with the right outcome, page and budget note", 
   page.close();
 });
 
+const pressed = (page: Awaited<ReturnType<typeof openPage>>) => page.$("years").querySelector("[aria-pressed=true]")!.textContent;
+
+test("a year in the question is the year on the desk, by Enter, by card and from the list", async () => {
+  const page = await openPage();
+  for (const [y, rule] of [["2026", /For 2026 ?The marked words are the rule/], ["2027", /For 2027 ?The yellow note would move the marked date to May 15/], ["2026", /For 2026/], ["2028", /For 2028/]] as const) {
+    page.type(`When is my ${y} tax return due?`); page.send();
+    assert.equal(page.text("askText"), "When is my personal tax return due?");
+    assert.equal(pressed(page), y);
+    assert.equal(page.text("calYear"), y);
+    assert.match(page.text("answer"), rule);
+  }
+  page.type("do I owe instalments in 2027"); page.send();
+  page.click(cards(page).find((c) => c.textContent!.startsWith("I'll owe about $5,000"))!);
+  assert.equal(pressed(page), "2027", "by card");
+  page.type("instalments 2026"); page.key("ArrowDown"); page.send();
+  assert.equal(pressed(page), "2026", "from the list");
+  page.type("When is my tax return due in 2031?"); page.send();
+  noQuote(page);
+  assert.ok(cards(page).length > 0 && cards(page).every((c) => /, not about 2031$/.test(c.textContent!)), "the cards say they are not about that year");
+  page.close();
+});
+
+test("the receipts answer keeps today's rule and shows a whole proposal", async () => {
+  const page = await openPage();
+  page.type("Do I need receipts to claim medical expenses?"); page.send();
+  page.press("years", 'data-y="2027"');
+  assert.match(page.text("answer"), /The marked words are the rule\. The yellow note would only ease prescription paperwork for some expenses, if passed\./);
+  assert.match(page.text("sticky"), /Removing prescription requirements for certain expenses.*machines”/);
+  page.type("Do I have to report a foreign bank account?"); page.send();
+  assert.match(page.text("answer"), /raise the marked \$100,000 to \$200,000, if passed\. The rest of the rule stays/);
+  page.close();
+});
+
+test("two declines point to the budget page, and start and end conditions are shown", async () => {
+  const page = await openPage(), read = (q: string) => { page.type(q); page.send(); return page.text("table"); };
+  for (const [q, n] of [["Do I need a prescription to claim insulin?", 9], ["Can I claim gluten-free food if I have celiac disease?", 10]]) {
+    const t = read(q as string);
+    assert.match(t, new RegExp(`The budget proposes .*See p\\. ${n}\\. It is not law yet\\.`));
+    assert.doesNotMatch(t, /The rest may cover it/);
+  }
+  assert.match(read("What is the TFSA contribution limit?"), /The rest may cover it/);
+  for (const q of ["What is the Canada Growth Incentive exemption?", "Which businesses are excluded from the Canada Growth Incentive?"]) assert.match(read(q), /from November 5, 2026 and before 2037/);
+  read("How long do I have to object to my tax assessment?");
+  for (const y of [2026, 2027, 2028]) {
+    page.press("years", `data-y="${y}"`);
+    assert.match(page.text("answer"), /only cover assessments sent from three months after the law passes/);
+    assert.match(page.text("sticky"), /Starts three months after the law passes/);
+  }
+  page.close();
+});
+
+test("choosing an example clears what was typed", async () => {
+  const page = await openPage();
+  page.type("do I pay tax on gifts"); page.send();
+  page.chip("Filing date");
+  assert.equal((page.$("askInput") as HTMLInputElement).value, "");
+  assert.equal(page.$("choices").hidden, true);
+  page.close();
+});
+
+test("if a data file does not load, the desk says so", async () => {
+  for (const broken of ["more", "corpus"]) {
+    const page = await openPage({ broken });
+    assert.equal(page.text("table"), "The saved answers did not load. Please reload the page.");
+    assert.ok(page.$("table").querySelector("[role=alert]"));
+    page.close();
+  }
+});
+
 test("an amount given for 2026 is not passed off as a later year's", async () => {
   const page = await openPage();
   page.type("How much is the home accessibility tax credit?"); page.send();

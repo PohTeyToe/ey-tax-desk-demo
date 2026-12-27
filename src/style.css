@@ -222,7 +222,7 @@ i.right { background: var(--green); } i.wrong { background: var(--coral); } i.de
   .sheetwrap .sticky.show { margin: 74px 0 0 -14px; width: auto; }
 }
 @media (max-width: 720px) {
-  .table { grid-template-columns: 1fr; min-height: 0; }
+  .table { grid-template-columns: 1fr; min-height: 600px; }   /* about the first answer, until the script measures it */
   .side:has(.calendar:not([hidden])) { grid-template-columns: 110px 1fr; }
   .cal-year { font-size: 30px; }
   .calendar.wordy .cal-year { font-size: 18px; white-space: nowrap; }

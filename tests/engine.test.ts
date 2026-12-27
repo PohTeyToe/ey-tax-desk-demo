@@ -4,8 +4,8 @@ import { readFileSync } from "node:fs";
 import { bestSentence, budgetCheck, budgetFor, buildIndex, decide, firstPublished, isPointer, judge, proposalFor, readSaved, ruleFor, score, search, strictest, tokens, wordSearch } from "../src/engine.ts";
 import { extra, fillNumbers } from "../pipeline/numbers.ts";
 import { fresh, typed, typedCounts } from "./typed.ts";
-import { asked, library, matchCounts, phrasings, visitor, visitorCounts } from "./phrasings.ts";
-import { buildLibrary, match, suggest } from "../src/match.ts";
+import { asked, library, hidden, matchCounts, phrasings, visitor, visitorCounts } from "./phrasings.ts";
+import { buildLibrary, closest, match, suggest, yearsNamed } from "../src/match.ts";
 
 const read = (f: string) => JSON.parse(readFileSync(new URL(`../public/data/${f}`, import.meta.url), "utf8"));
 const corpus = read("corpus.json"), desk = read("desk.json"), clips = read("clips.json"), check = read("check.json"), saved = read("claude.json");
@@ -243,11 +243,11 @@ test("the counts on the page and in the README are the measured ones", () => {
 test("the review of each reply holds up against the data", () => {
   for (const r of review) {
     const a = replies.find((x) => x.q === r.q), reply = readSaved(ix, a);
-    assert.equal(reply.kind, r.missed ? "decline" : "cite", r.q);
+    assert.equal(reply.kind, r.missed || r.see ? "decline" : "cite", r.q);
     if (r.missed) assert.ok(!a.shown.includes(r.missed.passage), `${r.q}: Claude was never shown the passage`);
     for (const pin of [r.missed, r.note]) if (pin) {
       assert.ok(pin.sentences.map((i: number) => P(pin.passage).sentences[i]).join(" ").replace(/’/g, "'").includes(pin.quote.replace(/’/g, "'")), r.q);
-      assert.ok(clips[pin.passage], `${pin.passage} has a cut-out`);
+      if (pin === r.missed) assert.ok(clips[pin.passage], `${pin.passage} has a cut-out`);   // a note is shown as text
     }
     if (r.changes) assert.ok(item(r.changes) && isBudget(r.note.page) && reply.kind === "cite" && reply.p.page > 0, r.q);
     if (r.proposal && reply.kind === "cite") assert.ok(isBudget(reply.p.page) || reply.p.page === 56, r.q);
@@ -285,12 +285,70 @@ test("a word that matters is never skipped: numbers, years, places and long text
   assert.equal(asked[match(library, "do i pay tax on bitcon?")!], "Do I pay tax on bitcoin?", "one slip of the finger is forgiven");
 });
 
-test("80 visitor phrasings: the published counts for the rule as it stands, and never a wrong answer opened", () => {
-  const { first, second } = visitor;
-  for (const [name, set] of [["Set A", first], ["Set B", second]] as const) {
+test("120 visitor phrasings: the published counts for the rule as it stands, and never a wrong answer opened", () => {
+  const { first, second, third } = visitor;
+  for (const [name, set] of [["Set A", first], ["Set B", second], ["Set C", third]] as const) {
     const { n } = visitorCounts(set);
     assert.equal(n.openedWrong + n.uncoveredOpened, 0);
     const row = `| ${name}, rule as it stands | ${n.opened + n.oneTap} | ${n.wrongOnly} | ${n.nothing} | ${n.uncoveredNothing} | ${n.uncoveredCards} |`;
     assert.ok(readme.includes(row), row);
   }
+});
+
+const opens = (q: string) => { const i = match(library, q); return i === null ? null : asked[i]; };
+const cardsFor = (q: string) => closest(library, q, hidden).map((i) => asked[i]);
+
+test("a tax year is read as a year, and an answer that does not cover it never opens", () => {
+  assert.deepEqual(yearsNamed("When is my 2026 tax return due?").years, [2026]);
+  for (const q of ["Is Budget 2026 changing the deadline?", "the 2026 federal budget", "the 2026-27 guide", "I owe $2,026", "$2027"]) assert.deepEqual(yearsNamed(q).years, [], q);
+  for (const y of [2026, 2027, 2028]) assert.equal(opens(`When is my ${y} tax return due?`), "When is my personal tax return due?");
+  assert.equal(opens("When are my 2026 taxes due?"), "When is my personal tax return due?");
+  assert.equal(opens("tax deadline 2026"), "When is my personal tax return due?");
+  assert.equal(opens("How much is the first-time home buyers' tax credit in 2026?"), "How much is the first-time home buyers' tax credit?");
+  for (const q of ["When is my 2025 tax return due?", "When is my tax return due in 2031?", "When is my tax return due in 2026 and 2027?", "How much is the first-time home buyers' tax credit in 2028?", "What is the TFSA contribution limit for 2027?",
+    "What does the 2026 budget change for commission employees in 2026?", "What happens if I underestimate my 2026 instalments?"]) assert.equal(opens(q), null, q);
+});
+
+test("words that narrow the question are never thrown away when an answer opens", () => {
+  assert.equal(opens("How much is the Canada caregiver credit?"), "How much is the Canada caregiver credit?");
+  for (const place of ["federal", "provincial", "combined", "Ontario", "Alberta", "British Columbia", "Québec", "Yukon", "Nunavut", "PEI"]) {
+    assert.equal(opens(`How much is the ${place} caregiver credit?`), null, place);
+    assert.equal(opens(`How much is the caregiver credit in ${place}?`), null, place);
+  }
+  assert.ok(cardsFor("How much is the federal caregiver credit?").includes("How much is the Canada caregiver credit?"));
+  for (const q of ["How much can I claim for medical expenses?", "What is the corporate tax rate?", "How much of a car lease can I deduct each year?", "What is the FHSA contribution limit?", "Do I have to pay quarterly tax on bitcoin?", "What is the deadline for the adoption credit?",
+    "What is the limit on tuition?", "How much do I owe for child support?", "Does any state charge state income tax?"]) assert.equal(opens(q), null, q);
+});
+
+test("fair questions the reviewers saw dead-end now get the right card or answer", () => {
+  for (const [q, want] of [["do i need to pay quarterly tax if i owe 4000", "I'll owe about $5,000 when I file. Do I have to pay tax instalments?"], ["I live in Montreal, do I need to pay quarterly", "How much tax can I owe in Québec before I have to pay instalments?"],
+    ["bought my first house, any credit?", "How much is the first-time home buyers' tax credit?"], ["how long should I keep receipts", "How long do I have to keep my tax records?"]]) assert.ok(opens(q) === want || cardsFor(q).includes(want), `${q}: ${opens(q)} ${cardsFor(q)}`);
+});
+
+test("one shared common word is not a reason for a card", () => {
+  for (const q of ["OAS clawback threshold", "la date limite de production", "can I deduct parking", "what's my marginal rate", "can i deduct my cell phone bill", "do I need an accountant"]) assert.deepEqual([opens(q), cardsFor(q)], [null, []], q);
+});
+
+test("each budget note says only what the proposal does, in a whole clause", () => {
+  assert.doesNotMatch(readFileSync(new URL("../src/main.ts", import.meta.url), "utf8"), /would replace the marked rule/);
+  for (const r of review.filter((x: any) => x.changes)) {
+    const words = r.note.sentences.map((i: number) => P(r.note.passage).sentences[i]).join(" ");
+    assert.doesNotMatch(words, /:$/, `${r.q}: the note stops in the middle`);
+    // The flat amounts share one line, and the objection rule has no start year. Every other change is spelled out.
+    if (r.changes !== "flat" && r.changes !== "objections") assert.match(r.effect, /^(The marked words are the rule\. )?The yellow note would .*if passed/, r.q);
+    for (const n of r.effect?.match(/\$\d[\d,]*\d|(?:May|June) \d+/g) ?? []) assert.ok(words.includes(n) || P(readSaved(ix, replies.find((a) => a.q === r.q)).kind === "cite" ? (readSaved(ix, replies.find((a) => a.q === r.q)) as any).p.id : "").text.includes(n), `${r.q}: ${n}`);
+  }
+  assert.match(review.find((r: any) => r.q === "Do I need receipts to claim medical expenses?").effect, /only ease prescription paperwork for some expenses/);
+  for (const r of review.filter((x: any) => x.see)) assert.ok(r.see.includes(`See p. ${r.seen.page}.`) && isBudget(r.seen.page), r.q);
+  for (const r of review.filter((x: any) => /Growth Incentive/.test(x.q))) assert.match(r.proposal.label, /before 2037/);
+});
+
+test("the README is plain about how close the commit was to the run", () => {
+  assert.match(readme, /The commit is only two seconds before the run started, so the history does not prove the order of the work\./);
+});
+
+test("the stamps, on the page and on white, have a contrast of at least 4.5", () => {
+  const css = readFileSync(new URL("../src/style.css", import.meta.url), "utf8"), colour = (name: string) => css.match(new RegExp(`--${name}: (#[0-9a-f]{6})`))![1];
+  const light = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)).reduce((t, x, i) => t + x * [0.2126, 0.7152, 0.0722][i], 0);
+  for (const stamp of ["coral", "green"]) for (const paper of [colour("bg"), "#ffffff"]) assert.ok((light(paper) + 0.05) / (light(colour(stamp)) + 0.05) >= 4.5, `${stamp} on ${paper}`);
 });

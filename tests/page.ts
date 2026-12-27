@@ -9,7 +9,7 @@ const ROOT = fileURLToPath(new URL("..", import.meta.url));
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 let vite: ViteDevServer | null = null;
 
-export async function openPage({ reduced = true } = {}) {
+export async function openPage({ reduced = true, broken = "" } = {}) {
   const html = fillNumbers(readFileSync(`${ROOT}/index.html`, "utf8")).replace(/<script type="module".*<\/script>/, "");
   const { window } = new JSDOM(html, { url: "http://desk.test/", pretendToBeVisual: true });
   const errors: string[] = [];
@@ -19,11 +19,12 @@ export async function openPage({ reduced = true } = {}) {
     window, document: window.document, HTMLElement: window.HTMLElement,
     matchMedia: () => ({ matches: reduced }),
     ResizeObserver: class { observe() {} },
-    fetch: async (url: string) => ({ json: async () => JSON.parse(readFileSync(`${ROOT}/public${url}`, "utf8")) }),
+    fetch: async (url: string) => ({ ok: !broken || !url.includes(broken), status: 200, json: async () => JSON.parse(readFileSync(`${ROOT}/public${url}`, "utf8")) }),
   });
   vite ??= await createServer({ root: ROOT, configFile: false, appType: "custom", logLevel: "error", server: { middlewareMode: true, hmr: false, ws: false, watch: null } });
   vite.moduleGraph.invalidateAll();
-  await vite.ssrLoadModule("/src/main.ts");
+  const load = vite.ssrLoadModule("/src/main.ts");
+  await (broken ? load.catch((e) => { errors.push(String(e)); }) : load);
 
   const $ = (id: string) => window.document.getElementById(id)!;
   const click = (el: Element) => el.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));

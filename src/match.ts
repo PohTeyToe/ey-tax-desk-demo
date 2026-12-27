@@ -36,7 +36,7 @@ const SAME: [RegExp, string][] = ([
   ["laptops?|computers?", "laptop"],
   ["u\\.s\\.a?\\.?|usa|us(?= (?:home|house|condo|rent|tax|stocks?|vacation|withholding))|american", "unitedstates"],
   ["objections?|object(?:ing)?|appeal(?:ing)?|disput(?:e|ing)", "object"],
-  ["(?<=when (?:is|are) (?:my )?)taxes", "return"],
+  ["(?<=when (?:is|are) (?:my )?)taxes|tax(?:es)?(?= (?:deadline|due\\b))|(?<=(?:deadline|due date) for (?:my )?)taxes", "return"],
   ["taxed|taxable|taxation|taxes", "tax"],
   ["(?:file|filing) (?:(?:a|my|your|our) )?(?:tax(?:es)?|return|deadline|date)(?: return)?|tax returns?|returns?", "return"],
   ["school|university|college", "school"],
@@ -65,7 +65,7 @@ export function kindOf(s: string): Kind {
   const q = s.toLowerCase().replace(/’/g, "'");
   if (/\bhow long|how many (days|years|months)\b/.test(q)) return "how long";
   if (/\b(who|qualif(y|ies)|am i|which (spouse|parent|partner)|eligib\w+)\b/.test(q)) return "who";
-  if (/^\W*when\b|\bwhen (is|are|do|does|did|will|would|can|must|should)\b|\b(deadline|due|what (date|year)s?|which year)\b/.test(q)) return "when";
+  if (/^\W*when\b|\bwhen (is|are|do|does|did|will|would|can|must|should)\b|\b(deadline|due|what (date|day|year)s?|which year)\b/.test(q)) return "when";
   if (/\b(how much|how far|amount|limit|max|maximum|the most|worth|rates?|brackets?|threshold)\b/.test(q)) return "amount";
   if (/^\W*(can|could|do|does|did|is|are|am|must|should|will|would|may)\b/.test(q)) return "yes or no";
   return "other";
@@ -138,7 +138,8 @@ export function match(lib: Library, query: string): number | null {
     const c = compare(lib, typed, i, null);
     const kind = q.kind === r.kind || q.kind === "other";   // "What is it?" does not answer "What is its limit?"
     const narrower = [...r.words].some((w) => NARROW.has(w) && !typed.has(w));
-    const lost = [...SHARED].some((w) => q.every.has(w) && !r.every.has(w)) || (/\b(year|annual)/i.test(query) && r.every.has("month"));
+    const lost = [...SHARED].some((w) => q.every.has(w) && !r.every.has(w)) || (/\b(year|annual)/i.test(query) && r.every.has("month"))
+      || (/\bdeadline\b/i.test(query) && !/\b(deadline|due|dates?)\b/i.test(lib.asked[i]));   // a deadline is not the year to claim in
     const year = q.years.every((y) => lib.years[i].includes(y));
     return c.typed === 1 && c.saved >= BAR && kind && !narrower && !lost && year ? [{ i, saved: c.saved }] : [];
   }).sort((a, b) => b.saved - a.saved);

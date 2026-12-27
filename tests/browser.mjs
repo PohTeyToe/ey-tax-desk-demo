@@ -56,13 +56,17 @@ async function visit(engine, browser, [width, height]) {
   if (process.env.SHOTS) for (const fullPage of [true, false]) await page.screenshot({ path: `${process.env.SHOTS}/${engine}-${width}-${fullPage ? "full" : "top"}.png`, fullPage });
   for (const chip of await page.locator("#qchips button").all()) {
     await chip.click();
-    if (await page.locator("#yearPick").isHidden()) { await still("checkSec", before[0], "the desk changed height"); continue; }
+    // On a phone the desk is as tall as its answer. Everywhere else, and for any change of year, it keeps its height.
+    const at = width > 720 ? before[0] : await top("checkSec");
+    await still("checkSec", at, "the desk changed height");
+    if (await page.locator("#yearPick").isHidden()) continue;
     for (const y of await page.locator("#years button").all()) {
       await y.click();
-      await still("checkSec", before[0], "the desk changed height");
+      await still("checkSec", at, "the desk changed height with the year");
     }
   }
   assert.equal((await text("#stamp")).toLowerCase(), "declined", `${where}: gym membership`);
+  before[1] = await top("allSec");
   for (const b of await page.locator("#pairs button").all()) {
     await b.click();
     await still("allSec", before[1], "the comparison changed height");
@@ -80,18 +84,33 @@ async function visit(engine, browser, [width, height]) {
   // Opening any saved question, or typing or sending any of the test phrasings, or opening a topic, leaves the next section and the box where they were.
   const moved = await page.evaluate((typed) => {
     const $ = (id) => document.getElementById(id), y = (id) => $(id).getBoundingClientRect().top + scrollY, input = $("askInput");
-    const at = [y("checkSec"), y("ask")], bad = [], check = (what) => { if (Math.abs(y("checkSec") - at[0]) >= 1 || Math.abs(y("ask") - at[1]) >= 1 || document.documentElement.scrollWidth > innerWidth) bad.push(what); };
+    // On a phone, sending a question may move what is below the answer. Typing and changing the year may not, and nothing
+    // above or at the top of the answer ever moves.
+    const phone = innerWidth <= 720, at = [y("checkSec"), y("ask"), y("table")], bad = [];
+    const check = (what, sent) => {
+      if (phone && sent) at[0] = y("checkSec");
+      if (["checkSec", "ask", "table"].some((id, i) => Math.abs(y(id) - at[i]) >= 1) || document.documentElement.scrollWidth > innerWidth) bad.push(what);
+      if (phone && sent) {   // no empty desk under the tallest year of this answer
+        const inside = $("choices").hidden ? [$("answer"), $("calendar"), $("sticky"), $("sheet")] : [$("choices")];
+        let end = 0; const now = [...$("years").children].find((b) => b.getAttribute("aria-pressed") === "true");
+        for (const b of $("yearPick").hidden ? [null] : $("years").children) { b?.click(); end = Math.max(end, ...inside.map((e) => e.getBoundingClientRect().bottom)); }
+        if (!$("yearPick").hidden) now.click();
+        if ($("table").getBoundingClientRect().bottom - end > 60) bad.push(`empty desk after ${what}: ${$("table").getBoundingClientRect().bottom - end}`);
+      }
+    };
     // A click on the full list also scrolls and focuses, so go through the box, as a visitor does.
     for (const q of [...document.querySelectorAll("#all button")].map((b) => b.textContent).concat(typed, "", "zeppelin", "tax", "budget 2026", "medical expenses", "caregiver", "capital gains exemption", "🎉", "instalments and moving ".repeat(250), "W".repeat(300))) {
       input.value = q; input.dispatchEvent(new Event("input", { bubbles: true })); check(`typing "${q.slice(0, 80)}"`);
-      $("ask").requestSubmit(); check(`sending "${q.slice(0, 80)}"`);
+      $("ask").requestSubmit(); check(`sending "${q.slice(0, 80)}"`, true);
       const topics = $("choices").hidden ? 0 : $("choices").querySelectorAll("[data-t]").length;
-      if (q === "zeppelin") for (let t = 0; t < topics; t++) { $("ask").requestSubmit(); $("choices").querySelectorAll("[data-t]")[t].click(); check(`topic ${t}`); input.value = q; }
+      if (q === "zeppelin") for (let t = 0; t < topics; t++) { $("ask").requestSubmit(); $("choices").querySelectorAll("[data-t]")[t].click(); check(`topic ${t}`, true); input.value = q; }
       for (const b of $("years").querySelectorAll("button")) if (!$("yearPick").hidden) { b.click(); check(`${b.textContent} for "${q}"`); }
     }
     return bad;
   }, TYPED);
   assert.deepEqual(moved, [], `${where}: the page moved`);
+
+  if (width <= 720) assert.ok((await page.locator("#tabs button").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))).every((h) => h >= 44), `${where}: budget tabs are easy to tap`);
 
   // The headline breaks only between sentences. On a phone every example chip is on screen and easy to tap.
   assert.deepEqual(await page.locator("h1 > span").evaluateAll((els) => els.map((e) => Math.round(e.offsetHeight / parseFloat(getComputedStyle(e).lineHeight)))), [1, 1, 1], `${where}: headline`);
@@ -156,6 +175,18 @@ async function visit(engine, browser, [width, height]) {
     for (let i = 0; i < 14 && !await order(); i++) await page.waitForTimeout(200);   // WebKit can take a moment to lay out again
     assert.ok(await order(), `${where}: order after resizing to ${w}`);
   }
+
+  // A year in the question is the year on the desk. An example clears the box. A file that does not load is said in one line.
+  await input.fill("When is my 2026 tax return due?");
+  await page.keyboard.press("Enter");
+  assert.deepEqual([await text("#askText"), await text("#calYear"), await text("#years [aria-pressed=true]")], ["When is my personal tax return due?", "2026", "2026"], `${where}: year`);
+  await page.locator("#qchips button").nth(1).click();
+  assert.equal(await input.inputValue(), "", `${where}: the box keeps old words`);
+  const broken = await browser.newPage({ viewport: { width, height } });
+  await broken.route("**/data/more.json", (r) => r.fulfill({ status: 500, body: "" }));
+  await broken.goto(url);
+  assert.equal(await broken.getByRole("alert").innerText(), "The saved answers did not load. Please reload the page.", `${where}: data failure`);
+  await broken.close();
 
   // Keyboard. The first stop is the link that skips to the box, and tabbing on from the box reaches Ask, then the examples.
   if (engine !== "webkit") {   // WebKit leaves links out of the tab order by default
