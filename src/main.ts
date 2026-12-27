@@ -1,20 +1,24 @@
 import "./style.css";
 import {
-  budgetFor, buildIndex, isFeature, longDate, proposalFor, readSaved, ruleFor, score, strictest, wordsBehind, wordSearch,
+  buildIndex, isFeature, longDate, noteFor, readSaved, ruleFor, score, strictest, wordsBehind, wordSearch, YEARS, yearsOf,
   type Check, type Corpus, type Desk, type Index, type Item, type More, type Outcome, type Passage, type Pin, type Reply, type Review, type Saved, type SavedAnswer,
 } from "./engine.ts";
 import { TOPICS } from "./topics.ts";
-import { buildLibrary, closest, match, suggest } from "./match.ts";
+import { buildLibrary, closest, match, suggest, yearsNamed } from "./match.ts";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-const get = <T,>(f: string) => fetch(`/data/${f}.json`).then((r) => r.json() as Promise<T>);
+const get = <T,>(f: string) => fetch(`/data/${f}.json`).then((r) => { if (!r.ok) throw new Error(`${f}.json: ${r.status}`); return r.json() as Promise<T>; });
 type Clip = { w: number; h: number; marks: number[][][] };
 const [corpus, desk, clips, check, saved, more, review] = await Promise.all([
   get<Corpus>("corpus"), get<Desk>("desk"), get<Record<string, Clip>>("clips"), get<Check>("check"), get<Saved>("claude"), get<More>("more"), get<Review[]>("review"),
-]);
+]).catch((e) => {
+  $("asked").hidden = true;
+  $("table").innerHTML = '<p class="failed" role="alert">The saved answers did not load. Please reload the page.</p>';
+  throw e;
+});
 const ix: Index = buildIndex(corpus);
 const P = (id: string) => ix.byId.get(id)!;
 const itemOf = (id: string | null) => desk.items.find((i) => i.id === id) ?? null;
@@ -52,7 +56,7 @@ const sheetLabel = (p: Passage) => `${chapterOf(p)}${/^[A-Z][^.!?]{3,58}$/.test(
 const pinText = (pin: Pin) => pin.sentences.map((i) => P(pin.passage).sentences[i]).join(" ");
 const yearLine = (item: Item, year: number) => {
   const r = ruleFor(item, year);
-  return r === "unknown" ? "Start date not set yet" : r === "budget" ? `Applies to ${year}, if passed` : `Not in ${year}. Covers ${item.fromLabel}, if passed`;
+  return r === "unknown" ? `Starts ${item.fromLabel}` : r === "budget" ? `Applies to ${year}, if passed` : `Not in ${year}. Covers ${item.fromLabel}, if passed`;
 };
 
 // ---------- the desk: every saved reply, whichever set it came from ----------
@@ -61,18 +65,10 @@ const entry = (a: SavedAnswer, example?: Desk["questions"][0]): Entry =>
   ({ q: a.q, shown: a.shown, reply: readSaved(ix, a), review: review.find((r) => r.q === a.q), example });
 const first = saved.runs[0];
 const entries: Entry[] = [...first.examples.map((a, i) => entry(a, desk.questions[i])), ...first.check.map((a) => entry(a)), ...more.answers.map((a) => entry(a))];
-const lib = buildLibrary(entries.map((e) => e.q), entries.map((e) => wordsBehind(ix, e.reply, e.review)));
-const YEARS = [...$("years").querySelectorAll("button")].map((b) => Number(b.dataset.y));
+const noteOf = (e: Entry) => noteFor(desk, e.q, e.reply, e.review, !!e.example);
+const lib = buildLibrary(entries.map((e) => e.q), entries.map((e) => wordsBehind(ix, e.reply, e.review)), entries.map((e) => yearsOf(desk, e.q, e.reply, e.review, !!e.example)));
 let at = 0, year = 2028, asked: string | null = null;   // asked: typed words that match no saved question, or a topic
 let topic = false;
-
-/** The budget change next to a quote. By code for the examples, as when they were first published; for the rest, from the review. */
-function noteFor({ q, reply, review: r, example }: Entry): { item: Item; pin: Pin } | null {
-  if (reply.kind !== "cite") return null;
-  if (!example) return r?.changes && r.note ? { item: itemOf(r.changes)!, pin: r.note } : null;
-  const cited = reply.sentences.map((i) => reply.p.sentences[i]).join(" "), found = budgetFor(desk, q, reply.p, cited)[0];
-  return found ? { item: found.item, pin: proposalFor(found.item, `${q} ${cited} ${reply.p.section}`) } : null;
-}
 
 const para = (cls: string, text: string) => `<p class="${cls}">${esc(text)}</p>`;
 /** What the paper holds when there is no quote to show. */
@@ -83,15 +79,21 @@ function blank(html: string) {
   $("sheetCap").textContent = "";
 }
 
-const leadsTo = ({ reply, review: r }: Entry) => (r?.missed ? `Passage on p. ${r.missed.page}` : reply.kind === "cite" ? `Quote from p. ${reply.p.page}` : "Claude declined this one");
+/** Where a card leads. If the visitor named a tax year its answer does not cover, the card says so. */
+const leadsTo = (i: number, years: number[]) => {
+  const off = years.filter((y) => !lib.years[i].includes(y));
+  return source(entries[i]) + (off.length ? `, not about ${off.join(" or ")}` : "");
+};
+const source = ({ reply, review: r }: Entry) => (r?.missed ? `Passage on p. ${r.missed.page}` : reply.kind === "cite" ? `Quote from p. ${reply.p.page}` : "Claude declined this one");
 
 /** No saved question matches. Close ones are laid out as cards, with a quiet word that these are not the visitor's own
  *  words. Only when none is close does the desk say no, and then it says what it can answer. */
 function renderChoices(typed: string) {
   const near = topic ? TOPICS[typed].map((q) => entries.findIndex((e) => e.q === q)) : closest(lib, typed, (i) => !!entries[i].review?.hide), box = $("choices");
+  const { years } = yearsNamed(typed);
   box.innerHTML = near.length
     ? `<h3 id="choicesHead">${topic ? "Pick a question:" : near.length > 1 ? "Which of these did you mean?" : "Did you mean this?"}</h3>
-      <div class="cards">${near.map((i) => `<button type="button" class="card" data-i="${i}"><b>${esc(entries[i].q)}</b><span>${leadsTo(entries[i])}</span></button>`).join("")}</div>
+      <div class="cards">${near.map((i) => `<button type="button" class="card" data-i="${i}"><b>${esc(entries[i].q)}</b><span>${leadsTo(i, topic ? [] : years)}</span></button>`).join("")}</div>
       <p class="quiet">${topic ? "Claude answered these earlier." : `Claude was asked ${near.length > 1 ? "these" : "this"}, not your exact words.`} Nothing here is live.</p>`
     : `<p class="stamp quiet">Not answered yet</p><h3 id="choicesHead">Claude has not been asked that. Here is what this desk covers:</h3>
       <div class="topics">${Object.keys(TOPICS).map((t) => `<button type="button" data-t="${t}">${t}</button>`).join("")}</div>
@@ -106,7 +108,7 @@ function renderDesk(animate = !reduced) {
   sticky.className = "sticky"; sticky.innerHTML = "";
   $("clip").classList.remove("blank");
   const look = (kind: string, words: string) => { stamp.className = `stamp ${kind}${animate ? " thump" : ""}`; stamp.textContent = words; };
-  const note = asked === null ? noteFor(e) : null, quoted = asked === null && reply.kind === "cite" && !r?.hide;
+  const note = asked === null ? noteOf(e) : null, quoted = asked === null && reply.kind === "cite" && !r?.hide;
   $("yearPick").hidden = !note;
   $("yearNone").hidden = !quoted || !!note;
   $("yearNone").textContent = r?.proposal ? "This quote is a proposal, not law." : "No Budget 2026 change found for this quote.";
@@ -136,7 +138,7 @@ function renderDesk(animate = !reduced) {
     const pages = [...new Set(e.shown.map((id) => P(id).page))].sort((a, b) => a - b);
     blank(`<p>No quote.<br>Claude read ${e.shown.length} passage${e.shown.length > 1 ? "s" : ""}, on page${pages.length > 1 ? "s" : ""} ${pages.join(", ")}.</p>`);
     answer.innerHTML = para("ans-year", "Claude declined") + para("ans small", why) +
-      para("ans small", `This desk reads ${corpus.pages.length} of the guide's ${corpus.source.pages_total} pages. The rest may cover it.`);
+      para("ans small", r?.see ?? `This desk reads ${corpus.pages.length} of the guide's ${corpus.source.pages_total} pages. The rest may cover it.`);
     return;
   }
   const { p, sentences } = reply;
@@ -163,8 +165,9 @@ function renderDesk(animate = !reduced) {
   // The short answer was written by hand from a named clause, so it only shows when Claude quoted that clause.
   const x = e.example, own = x && note.item.id === x.item ? [...note.item.chapter, ...(note.item.today ? [note.item.today] : [])] : [];
   const written = x?.answer && own.some((c) => c.passage === p.id) ? (rule === "budget" ? x.answer.after : x.answer.before) : null;
-  const plain = rule !== "budget" ? "The marked words are the rule."
-    : option ? "The marked words are the rule. The yellow note would add a flat amount to choose instead, if passed." : "The yellow note would replace the marked rule, if passed.";
+  const plain = rule === "unknown" ? `The marked words are the rule. The change would only cover assessments sent from ${note.item.fromLabel}.`
+    : rule !== "budget" ? "The marked words are the rule."
+    : option ? "The marked words are the rule. The yellow note would add a flat amount to choose instead, if passed." : r?.effect ?? "The yellow note is a proposal, not law.";
   const pages = [...new Set([p.page, note.pin.page])].map((n) => `p. ${n}`).join(" and ");
   answer.innerHTML = para("ans-year", `For ${year}`) + para("ans", written ?? plain) +
     para("ans small", `${year > 2026 && r?.later ? `${r.later} ` : ""}From ${pages}.${written ? " Short answer written by hand." : ""}`);
@@ -176,10 +179,25 @@ function say() {
   $("status").textContent = asked !== null ? `${$("choicesHead").textContent} ${$("choices").querySelectorAll("button").length} to pick from, on the desk.`
     : `${$("askedLab").textContent}: ${e.q} ${$("stamp").textContent}. ${e.reply.kind === "cite" && !r?.hide ? `Page ${e.reply.p.page}: ${e.reply.quote}` : ""} ${$("sticky").textContent} ${$("answer").textContent}`.replace(/\s+/g, " ");
 }
-function choose(i: number, typed: string | null = null) {
+/** typed: the visitor's own words, when they were not the saved ones. A tax year named in them is the year shown. */
+function choose(i: number, typed: string | null = null, named = yearsNamed(typed ?? "").years) {
   at = i; asked = null;
+  if (named.length === 1 && YEARS.includes(named[0]) && noteOf(entries[i])) year = named[0];
   $("askedLab").textContent = typed === null || lib.read[i].plain === typed.toLowerCase().replace(/[^\p{L}\p{N}$]+/gu, " ").trim() ? "Claude was asked" : "Closest saved question. Claude was asked";
-  renderDesk(); say();
+  fit(); renderDesk(); say();
+}
+
+/** On a phone the desk is as tall as the answer on it, for any year, so a short answer leaves no empty desk below it.
+ *  Changing the year moves nothing. On wider screens every answer gets the same height, set by reserve(). */
+const phone = matchMedia("(max-width: 720px)");
+function fit() {
+  if (!phone.matches) return;
+  const table = $("table"), was = year;
+  let tallest = 0;
+  table.style.minHeight = "0";
+  for (year of YEARS) { renderDesk(false); tallest = Math.max(tallest, Math.ceil(table.getBoundingClientRect().height)); }
+  year = was;
+  table.style.minHeight = `${tallest}px`;
 }
 
 /** Hold the desk at the height of its tallest answer, so nothing below it moves when the question or year changes.
@@ -197,6 +215,8 @@ function reserve() {
   }
   [at, year] = now; asked = was;
   boxes.forEach((b, i) => { b.style.minHeight = `${tallest[i]}px`; });
+  if (asked === null) fit();
+  else if (phone.matches) boxes[1].style.minHeight = "0";
 }
 
 $("years").addEventListener("click", (e) => {
@@ -206,12 +226,13 @@ $("years").addEventListener("click", (e) => {
   c.classList.remove("flip"); void c.offsetWidth; if (!reduced) c.classList.add("flip");
 });
 $("qchips").addEventListener("click", (e) => {
-  const b = (e.target as HTMLElement).closest("button"); if (b) choose(Number(b.dataset.q));
+  const b = (e.target as HTMLElement).closest("button"); if (!b) return;
+  input.value = ""; choose(Number(b.dataset.q));
 });
 $("choices").addEventListener("click", (e) => {
   const b = (e.target as HTMLElement).closest("button"); if (!b) return;
   if (b.dataset.t) { input.value = ""; lay(b.dataset.t, true); }
-  else { input.value = entries[Number(b.dataset.i)].q; choose(Number(b.dataset.i)); }
+  else { const { years } = yearsNamed(topic ? "" : asked ?? ""); input.value = entries[Number(b.dataset.i)].q; choose(Number(b.dataset.i), null, years); }
   $("askText").focus({ preventScroll: true });   // the button is gone, and focus in the box would raise a phone's keyboard
 });
 
@@ -238,7 +259,8 @@ function open() {
   input.setAttribute("aria-expanded", String(!!listed.length)); input.removeAttribute("aria-activedescendant");
 }
 function pick(i: number) {
-  input.value = entries[i].q; close(); choose(i); settle();
+  const { years } = yearsNamed(input.value);
+  input.value = entries[i].q; close(); choose(i, null, years); settle();
 }
 /** On a phone, put the keyboard away so the answer can be seen. */
 function settle() { if (matchMedia("(pointer: coarse)").matches) input.blur(); }
@@ -276,6 +298,7 @@ function ask(typed: string) {
 function lay(words: string, isTopic = false) {
   asked = words; topic = isTopic;
   $("askedLab").textContent = isTopic ? "Topic" : "You asked";
+  if (phone.matches) $("table").style.minHeight = "0";
   renderDesk(); say();
 }
 

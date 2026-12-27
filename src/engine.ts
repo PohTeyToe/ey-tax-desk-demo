@@ -270,10 +270,13 @@ export type More = Omit<Saved, "runs"> & { started: string; calls: number; answe
 /** What the review found on reading a saved reply against the guide (pipeline/review.json, pinned by resolve.py).
  *  hide: the quote is real but does not answer. missed: Claude declined, yet these pages answer it here.
  *  changes and note: the budget item that would change the quoted rule. proposal: the quote is itself a proposal.
+ *  effect: what that item would do to the marked words, and no more. see and seen: declined rightly, but the budget pages
+ *  propose something on it. year: the one tax year the quote is about.
  *  later: what to say about the amount for years after 2026. */
 export type Review = {
   q: string; hide?: string; missed?: Pin; hint?: string; changes?: string; note?: Pin; later?: string;
   proposal?: { from: number | null; label: string };
+  effect?: string; see?: string; seen?: Pin; year?: number;
 };
 
 /** The user message for one question. The rules are in pipeline/prompt.md. */
@@ -302,6 +305,22 @@ export function readSaved(ix: Index, a: SavedAnswer): Reply {
     pos = end + 1;
   });
   return { kind: "cite", p, sentences, quote: r.quote.trim() };
+}
+/** The budget change next to a quote. By code for the examples, as when they were first published; for the rest, from the review. */
+export function noteFor(desk: Desk, q: string, reply: Reply, r: Review | undefined, isExample: boolean): { item: Item; pin: Pin } | null {
+  if (reply.kind !== "cite") return null;
+  if (!isExample) return r?.changes && r.note ? { item: desk.items.find((i) => i.id === r.changes)!, pin: r.note } : null;
+  const cited = reply.sentences.map((i) => reply.p.sentences[i]).join(" "), found = budgetFor(desk, q, reply.p, cited)[0];
+  return found ? { item: found.item, pin: proposalFor(found.item, `${q} ${cited} ${reply.p.section}`) } : null;
+}
+/** The tax years the desk can pick from. */
+export const YEARS = [2026, 2027, 2028];
+/** The years a saved reply may be opened for when the visitor names one. The guide states its rules for 2026. Later
+ *  years are safe only where the desk shows what the budget would change, or where the quote itself is about that year. */
+export function yearsOf(desk: Desk, q: string, reply: Reply, r: Review | undefined, isExample: boolean): number[] {
+  if (noteFor(desk, q, reply, r, isExample)) return YEARS;
+  if (r?.proposal) return YEARS.filter((y) => r.proposal!.from !== null && y >= r.proposal!.from!);
+  return [r?.year ?? 2026];
 }
 /** The guide's words behind a saved reply: the passage it quotes, or the one the review found for a miss, with its heading. */
 export function wordsBehind(ix: Index, reply: Reply, r?: Review): string {

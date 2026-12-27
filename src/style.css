@@ -1,6 +1,6 @@
 :root {
   --ink: #2e2e38; --ink2: #5b5b68; --yellow: #ffe600; --paper: #fffdf8; --bg: #f6f3ec;
-  --desk: #e9dcc4; --desk2: #e2d3b7; --blue: #1f5fbf; --coral: #d9443f; --green: #23845a;
+  --desk: #e9dcc4; --desk2: #e2d3b7; --blue: #1f5fbf; --coral: #c23530; --green: #1c7049;
   --line: #ddd5c4; --r: 14px;
   font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
   color: var(--ink); background: var(--bg);
@@ -63,6 +63,8 @@ h1 span { display: inline-block; }
 .qchips button[aria-pressed=true] { background: var(--ink); color: #fff; border-color: var(--ink); }
 
 .table { display: grid; grid-template-columns: 1fr 320px; gap: 16px; align-items: start; align-content: start; min-height: 350px; }
+/* The data did not load. */
+.failed { grid-column: 1 / -1; margin: 0; padding: 18px; background: #fff; border-radius: 6px; font-weight: 650; }
 /* A near miss: the closest saved questions as index cards on the desk. */
 .table.choosing > :not(.choices) { display: none; }
 .choices { grid-column: 1 / -1; }
@@ -220,7 +222,7 @@ i.right { background: var(--green); } i.wrong { background: var(--coral); } i.de
   .sheetwrap .sticky.show { margin: 74px 0 0 -14px; width: auto; }
 }
 @media (max-width: 720px) {
-  .table { grid-template-columns: 1fr; min-height: 640px; }
+  .table { grid-template-columns: 1fr; min-height: 0; }
   .side:has(.calendar:not([hidden])) { grid-template-columns: 110px 1fr; }
   .cal-year { font-size: 30px; }
   .calendar.wordy .cal-year { font-size: 18px; white-space: nowrap; }
@@ -251,6 +253,7 @@ i.right { background: var(--green); } i.wrong { background: var(--coral); } i.de
   .seg { flex-wrap: nowrap; }
   .seg button { min-height: 44px; padding: 7px 9px; }
   .stamp { font-size: 13px; }
+  .tabs button { min-height: 44px; }
   .cards { grid-template-columns: 1fr; gap: 10px; }
   .card { min-height: 0; gap: 6px; padding: 11px 14px 10px; }
   .card b { font-size: 16px; }

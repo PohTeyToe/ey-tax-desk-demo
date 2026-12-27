@@ -1,6 +1,6 @@
 // The phrasings written before the matching rule existed, and how the rule does on them.
 import { readFileSync } from "node:fs";
-import { buildIndex, readSaved, wordsBehind } from "../src/engine.ts";
+import { buildIndex, readSaved, wordsBehind, yearsOf } from "../src/engine.ts";
 import { buildLibrary, closest, match } from "../src/match.ts";
 
 const read = (f: string) => JSON.parse(readFileSync(new URL(f, import.meta.url), "utf8"));
@@ -9,8 +9,10 @@ const ix = buildIndex(read("../public/data/corpus.json")), review = read("../pub
 const answers = [...saved.examples, ...saved.check, ...more.answers];
 export const asked: string[] = answers.map((a: any) => a.q);
 export const hidden = (i: number) => review.some((r: any) => r.q === asked[i] && r.hide);
-export const library = buildLibrary(asked, answers.map((a: any) => wordsBehind(ix, readSaved(ix, a), review.find((r: any) => r.q === a.q))));
-type Phrasing = { q: string; want: string[] };
+const reviewOf = (q: string) => review.find((r: any) => r.q === q), desk = read("../public/data/desk.json");
+export const library = buildLibrary(asked, answers.map((a: any) => wordsBehind(ix, readSaved(ix, a), reviewOf(a.q))),
+  answers.map((a: any, i) => yearsOf(desk, a.q, readSaved(ix, a), reviewOf(a.q), i < saved.examples.length)));
+type Phrasing = { q: string; want: string[]; year?: number };
 export const phrasings: Record<"first" | "second" | "third", Phrasing[]> = read("phrasings.json");
 
 /** Right: the question that was meant. Listed: no match, though a saved question fits. Refused: no match, and none fits. Wrong: another question's answer. */
@@ -25,11 +27,12 @@ export function matchCounts(set: Phrasing[]) {
   return { n, notes };
 }
 
-/** Two sets of 40 visitor phrasings, as a visitor would feel them: Enter, then at most one tap on a card. */
-export const visitor: Record<"first" | "second", Phrasing[]> = read("visitor.json");
+/** Three sets of 40 visitor phrasings, as a visitor would feel them: Enter, then at most one tap on a card. */
+export const visitor: Record<"first" | "second" | "third", Phrasing[]> = read("visitor.json");
 export function visitorCounts(set: Phrasing[]) {
   const n = { opened: 0, oneTap: 0, wrongOnly: 0, nothing: 0, openedWrong: 0, uncoveredNothing: 0, uncoveredCards: 0, uncoveredOpened: 0 }, notes: string[] = [];
-  for (const { q, want } of set) {
+  for (const { q, want: meant, year } of set) {
+    const want = meant.filter((w) => !year || library.years[asked.indexOf(w)].includes(year));   // it must also open on the year named
     const i = match(library, q), cards = i === null ? closest(library, q, hidden).map((x) => asked[x]) : [];
     const o = want.length
       ? i !== null ? (want.includes(asked[i]) ? "opened" : "openedWrong") : !cards.length ? "nothing" : cards.some((c) => want.includes(c)) ? "oneTap" : "wrongOnly"

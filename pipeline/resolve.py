@@ -58,6 +58,8 @@ def main():
     for r in review:
         if "missed" in r:
             r["missed"] = pin(r["missed"])
+        if "seen" in r:
+            r["seen"] = pin(r["seen"])
         if "changes" in r:
             r["note"] = pin(r.pop("quote")) if "quote" in r else items[r["changes"]]["feature"][0]
     if bad:

@@ -181,6 +181,7 @@
  {
   "q": "When is my personal tax return due?",
   "changes": "deadline",
+  "effect": "The yellow note would move the marked date to May 15, if passed.",
   "note": {
    "passage": "p11-13",
    "page": 11,
@@ -193,6 +194,7 @@
  {
   "q": "When is my return due if my spouse is self-employed?",
   "changes": "deadline",
+  "effect": "The yellow note would move the marked June 15 to May 15, if passed.",
   "note": {
    "passage": "p11-13",
    "page": 11,
@@ -205,6 +207,7 @@
  {
   "q": "How much tax can I owe in Québec before I have to pay instalments?",
   "changes": "instalments",
+  "effect": "The yellow note would raise the marked $1,800 to $4,500, if passed. The rest of the rule stays.",
   "note": {
    "passage": "p12-2",
    "page": 12,
@@ -241,13 +244,14 @@
  {
   "q": "Do I need receipts to claim medical expenses?",
   "changes": "medical",
+  "effect": "The marked words are the rule. The yellow note would only ease prescription paperwork for some expenses, if passed.",
   "note": {
-   "passage": "p9-14",
+   "passage": "p9-15",
    "page": 9,
    "sentences": [
     0
    ],
-   "quote": "The 2026 federal budget proposes to simplify the METC by reducing the documentation requirements for certain eligible expenses by:"
+   "quote": "Removing prescription requirements for certain expenses incurred exclusively for medical purposes, including insulin, blood coagulation monitors, infusion pumps used in the treatment of diabetes and continuous positive airway pressure machines"
   }
  },
  {
@@ -292,6 +296,7 @@
  {
   "q": "My employer paid for my program. Is my scholarship still tax free?",
   "changes": "scholarship",
+  "effect": "The yellow note would drop the marked condition, if passed.",
   "note": {
    "passage": "p11-2",
    "page": 11,
@@ -304,6 +309,7 @@
  {
   "q": "Do I have to report a foreign bank account?",
   "changes": "t1135",
+  "effect": "The yellow note would raise the marked $100,000 to $200,000, if passed. The rest of the rule stays.",
   "note": {
    "passage": "p11-9",
    "page": 11,
@@ -366,14 +372,14 @@
   "q": "What is the Canada Growth Incentive exemption?",
   "proposal": {
    "from": 2026,
-   "label": "shares issued from November 5, 2026"
+   "label": "shares issued from November 5, 2026 and before 2037"
   }
  },
  {
   "q": "Which businesses are excluded from the Canada Growth Incentive?",
   "proposal": {
    "from": 2026,
-   "label": "shares issued from November 5, 2026"
+   "label": "shares issued from November 5, 2026 and before 2037"
   }
  },
  {
@@ -382,5 +388,37 @@
    "from": 2026,
    "label": "property acquired after September 14, 2026"
   }
+ },
+ {
+  "q": "Do I need a prescription to claim insulin?",
+  "see": "The budget proposes to drop the prescription requirement for insulin, from 2026. See p. 9. It is not law yet.",
+  "seen": {
+   "passage": "p9-15",
+   "page": 9,
+   "sentences": [
+    0
+   ],
+   "quote": "Removing prescription requirements for certain expenses incurred exclusively for medical purposes, including insulin"
+  }
+ },
+ {
+  "q": "Can I claim gluten-free food if I have celiac disease?",
+  "see": "The budget proposes an optional flat amount of $1,000 for certain gluten-free food, from 2026. See p. 10. It is not law yet.",
+  "seen": {
+   "passage": "p10-2",
+   "page": 10,
+   "sentences": [
+    0
+   ],
+   "quote": "$1,000 for certain gluten-free food expenses for individuals with celiac disease."
+  }
+ },
+ {
+  "q": "How does the CRA work out the amounts on my instalment notices?",
+  "year": 2027
+ },
+ {
+  "q": "What happens if I underestimate my instalments?",
+  "year": 2027
  }
 ]

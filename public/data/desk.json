@@ -452,7 +452,7 @@
    "title": "Canada Growth Incentive exemption",
    "icon": "rocket",
    "from": 2026,
-   "fromLabel": "shares issued from November 5, 2026",
+   "fromLabel": "shares issued from November 5, 2026 and before 2037",
    "pointsTo": "Chapter 1",
    "feature": [
     {

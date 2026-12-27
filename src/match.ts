@@ -12,6 +12,8 @@ const SAME: [RegExp, string][] = ([
   ["employee ownership trusts?|eot", "eot"],
   ["tax[- ]free savings accounts?|tfsas?", "tfsa"],
   ["(?:tax[- ]free )?first home savings(?: accounts?)?|fhsas?", "fhsa"],
+  ["(?:my|our|a|the) first (?:house|home|condo|place)", "firsthome"],
+  ["qu[eé]bec(?:ers?)?", "québec"],
   ["registered retirement savings plans?|rrsps?", "rrsp"],
   ["canada pension plan|cpp", "cpp"],
   ["gst ?/ ?hst|gst|hst", "gst"],
@@ -47,12 +49,15 @@ const SAME: [RegExp, string][] = ([
   ["infirm|sick|ill", "infirm"],
 ] as [string, string][]).map(([a, b]) => [new RegExp(`(?<![\\p{L}\\p{N}])(?:${a})(?![\\p{L}\\p{N}])`, "giu"), ` ${b} `]);
 
-/** Words that change nothing about which question is asked. */
+/** Words that cannot bring a question up by themselves. Those in SHARED still have to be in the question that opens. */
 const FILLER = new Set(tokens("canada canadian cra tax my personal please tell know want like question help someone somebody person people " +
   "get getting use used using mean still really just per year yearly annual annually pay paying count need must amount limit maximum max worth " +
-  "most deadline due date long still owe eligible qualify spend 2026 make happen buy bought am file filing federal contribution quarterly expense"));
+  "most deadline due date long still owe eligible qualify spend make happen buy bought am file filing federal contribution quarterly expense"));
+/** Dropping one of these changes what was asked: the federal credit is not the combined one, and an amount to spend is
+ *  not an amount to claim. If the visitor typed it, the saved question must have it before it may open. */
+const SHARED = new Set(tokens("federal contribution quarterly expense spend owe"));
 /** Words that narrow a question. When the saved question has one, the visitor must have typed it too. */
-const NARROW = new Set(tokens("budget québec quebec spouse selfemployed parttime fulltime student trust corporation foreign unitedstates disabled part"));
+const NARROW = new Set(tokens("budget québec quebec spouse selfemployed parttime fulltime student trust corporation foreign unitedstates disabled part spend ontario florida"));
 
 type Kind = "amount" | "when" | "who" | "how long" | "yes or no" | "other";
 /** What kind of answer is wanted. "How much is it?" and "Who can claim it?" share every other word. */
@@ -66,23 +71,32 @@ export function kindOf(s: string): Kind {
   return "other";
 }
 
-export type Reading = { words: Set<string>; kind: Kind; plain: string };
-export function read(s: string): Reading {
-  const text = s.normalize("NFC").replace(/’/g, "'").slice(0, 4000);
-  let t = ` ${text} `;
-  for (const [from, to] of SAME) t = t.replace(from, to).replace(/ +/g, " ");
-  const all = tokens(t.replace(/(?<=\p{L})-(?=\p{L})/gu, " ").replace(/\b(\d+)[- ](?=year)/g, "$1 "));
-  return { words: new Set(all.filter((w) => !FILLER.has(w))), kind: kindOf(text), plain: text.toLowerCase().replace(/[^\p{L}\p{N}$]+/gu, " ").trim() };
+/** Tax years named in a question, and the question without them. "Budget 2026" and "2026-27" are names, not tax years. */
+export function yearsNamed(s: string): { years: number[]; rest: string } {
+  const years = new Set<number>();
+  const rest = s.replace(/\bbudget (?:of )?2026\b/gi, "budget").replace(/\b2026 (?=(?:federal )?budget\b)/gi, "").replace(/\b2026[-–\/](?:20)?27\b/g, " ")
+    .replace(/(?<![\d$,.])((?:19|20)\d\d)(?!\d|,\d)/g, (_, y) => { years.add(Number(y)); return " "; });
+  return { years: [...years], rest };
 }
 
-export type Library = { asked: string[]; read: Reading[]; weight: Map<string, number>; vocabulary: string[]; quoted: Set<string>[]; rare: Map<string, number> };
-/** quoted: the guide's words behind each reply. They help the list find a question. They never open an answer. */
-export function buildLibrary(asked: string[], quoted: string[] = []): Library {
+export type Reading = { words: Set<string>; every: Set<string>; years: number[]; kind: Kind; plain: string };
+export function read(s: string): Reading {
+  const text = s.normalize("NFC").replace(/’/g, "'").slice(0, 4000), { years, rest } = yearsNamed(text);
+  let t = ` ${rest.replace(/\s+/g, " ")} `;
+  for (const [from, to] of SAME) t = t.replace(from, to).replace(/ +/g, " ");
+  const all = tokens(t.replace(/(?<=\p{L})-(?=\p{L})/gu, " ").replace(/\b(\d+)[- ](?=year)/g, "$1 "));
+  return { words: new Set(all.filter((w) => !FILLER.has(w))), every: new Set(all), years, kind: kindOf(rest), plain: text.toLowerCase().replace(/[^\p{L}\p{N}$]+/gu, " ").trim() };
+}
+
+export type Library = { asked: string[]; read: Reading[]; weight: Map<string, number>; vocabulary: string[]; quoted: Set<string>[]; rare: Map<string, number>; years: number[][]; count: Map<string, number> };
+/** quoted: the guide's words behind each reply. They help the list find a question. They never open an answer.
+ *  years: the tax years each reply may be opened for when the visitor names one. */
+export function buildLibrary(asked: string[], quoted: string[] = [], years: number[][] = []): Library {
   const all = asked.map(read), df = new Map<string, number>();
   for (const r of all) for (const w of r.words) df.set(w, (df.get(w) ?? 0) + 1);
   const behind = asked.map((_, i) => read(quoted[i] ?? "").words), n = new Map<string, number>();
   all.forEach((r, i) => { for (const w of new Set([...r.words, ...behind[i]])) n.set(w, (n.get(w) ?? 0) + 1); });
-  return { asked, read: all, quoted: behind, rare: new Map([...n].map(([w, k]) => [w, Math.log(1 + asked.length / k)])), weight: new Map([...df].map(([w, n]) => [w, Math.log(1 + asked.length / n)])), vocabulary: [...df.keys()] };
+  return { asked, read: all, count: df, quoted: behind, years: asked.map((_, i) => years[i] ?? []), rare: new Map([...n].map(([w, k]) => [w, Math.log(1 + asked.length / k)])), weight: new Map([...df].map(([w, n]) => [w, Math.log(1 + asked.length / n)])), vocabulary: [...df.keys()] };
 }
 
 /** One slip in a word of six letters or more: a letter added, dropped, changed or swapped with the next. */
@@ -94,7 +108,7 @@ function oneSlip(a: string, b: string): boolean {
   const x = a.slice(i, a.length - j), y = b.slice(i, b.length - j);
   return (x.length <= 1 && y.length <= 1) || (x.length === 2 && x[0] === y[1] && x[1] === y[0]);
 }
-const known = (lib: Library, w: string) => (lib.weight.has(w) || w.length < 6 || /\d/.test(w) ? w : lib.vocabulary.find((v) => v.length >= 5 && oneSlip(w, v)) ?? w);
+const known = (lib: Library, w: string) => (lib.weight.has(w) || NEAR.has(w) || w.length < 6 || /\d/.test(w) ? w : lib.vocabulary.find((v) => v.length >= 5 && oneSlip(w, v)) ?? w);
 
 /** How much of the typed words the saved question holds, and the other way round, by weight. An unknown word weighs the most. */
 function compare(lib: Library, typed: Set<string>, i: number, prefix: string | null) {
@@ -110,20 +124,23 @@ function compare(lib: Library, typed: Set<string>, i: number, prefix: string | n
 }
 
 /** A saved question that asks the same thing, or null. Every key word typed must be in it, most of its own key words
- *  must have been typed, both must want the same kind of answer, and no second saved question may fit as well. */
+ *  must have been typed, both must want the same kind of answer, it must cover the tax year typed, and no second saved question may fit as well. */
 export const BAR = 0.65;
 export function match(lib: Library, query: string): number | null {
   if (query.length > 400) return null;   // too long to be one of these questions, and read() stops at 4,000 characters
   const q = read(query);
   const same = lib.read.findIndex((r) => r.plain === q.plain);
   if (same >= 0) return same;
+  if (q.years.length > 1) return null;
   const typed = new Set([...q.words].map((w) => known(lib, w)));
   if (!typed.size || (typed.size === 1 && q.kind === "other")) return null;   // "TFSA" is a topic, not a question
   const fits = lib.read.flatMap((r, i) => {
     const c = compare(lib, typed, i, null);
     const kind = q.kind === r.kind || q.kind === "other";   // "What is it?" does not answer "What is its limit?"
     const narrower = [...r.words].some((w) => NARROW.has(w) && !typed.has(w));
-    return c.typed === 1 && c.saved >= BAR && kind && !narrower ? [{ i, saved: c.saved }] : [];
+    const lost = [...SHARED].some((w) => q.every.has(w) && !r.every.has(w)) || (/\b(year|annual)/i.test(query) && r.every.has("month"));
+    const year = q.years.every((y) => lib.years[i].includes(y));
+    return c.typed === 1 && c.saved >= BAR && kind && !narrower && !lost && year ? [{ i, saved: c.saved }] : [];
   }).sort((a, b) => b.saved - a.saved);
   return fits.length && (fits.length === 1 || fits[0].saved - fits[1].saved > 0.1) ? fits[0].i : null;
 }
@@ -136,27 +153,35 @@ for (const [said, means] of Object.entries({
   "bursary bursaries grant fellowship award": "scholarship research", "osap": "loan", "class classes course college campus degree textbook": "school student tuition",
   "macbook ipad chromebook": "laptop", "wifi broadband": "internet", "truck van suv tesla ev mileage gas driving": "car perkm", "km kms kilometre kilometres reimburses reimbursed": "perkm",
   "electrician plumber carpenter welder roofer apprentice construction": "tradesperson trade", "crew site jobsite": "relocation",
-  "landlord tenant tenants airbnb vrbo duplex triplex basement sublet": "rental rent", "condo apartment property place cabin": "home", "cabin": "cottage",
+  "landlord tenant tenants airbnb vrbo duplex triplex basement sublet": "rental rent", "condo apartment cabin": "home", "cabin": "cottage",
   "brother sister cousin uncle aunt relative relatives": "family", "sold sale selling": "sell", "company firm shop startup": "business", "corporation": "business",
   "doctor dentist dental surgery hospital clinic glasses eyeglasses therapy physio braces treatment": "medical", "pills drugs medication medicine prescriptions": "prescription medical",
-  "drive flight hotel parking": "travel", "ramp grab bathroom renovate renovation renovating stairlift": "renovation accessibility", "suite basement": "suite",
-  "slips receipt proof paperwork invoices": "receipt", "camp babysitter preschool kindergarten": "childcare",
+  "drive": "travel", "ramp grab bathroom renovate renovation renovating stairlift": "renovation accessibility", "suite basement": "suite",
+  "slips receipt proof paperwork invoices": "receipt record", "camp babysitter preschool kindergarten": "childcare",
   "immigrant immigrated newcomer immigration landed": "moved", "abroad overseas offshore india china mexico france europe uk england": "foreign",
   "arizona california texas hawaii york nevada": "florida unitedstates", "irs": "unitedstates", "assets asset": "property investment foreign",
   "mailing moved": "address moving", "reassessed reassessment audit audited": "assessment object", "disagree fight contest": "object",
   "boss employer's": "employer", "remote telework": "homeoffice", "salesperson salesman saleswoman": "commission", "farmer farmland": "farm",
   "shares stock investments": "stock shares", "dog": "dog animal", "nurse": "caregiver",
-  "file filed filing": "return", "owe owing": "owe",
+  "quarterly": "instalment", "montreal laval gatineau": "québec", "file filed filing": "return", "owe owing": "owe",
 }) as [string, string][]) for (const w of said.split(" ")) {
   const k = tokens(w)[0]; if (k) NEAR.set(k, [...new Set([...(NEAR.get(k) ?? []), ...tokens(means)])]);
 }
 /** Small talk around the question. It says nothing about which question is meant, so it does not count against one. */
 const CHAT = new Set(tokens("i've i'd she he her his hers own owns owned run runs ago before after then when while last next month week day today now still again already supposed " +
-  "allowed able want need trying think wondering hi hello thanks good give gave given take takes took taking put keep earn earns earned more than some one two three ten few lot lots every all both same back because since until " +
+  "allowed able want need trying think wondering hi hello thanks good give gave given take takes took taking put earn earns earned more than some one two three ten few lot lots every all both same back because since until " +
   "during only it's that's there's what's whats bought buying buy make made go going went come thing things something anything nothing new old actually ok okay yes percent money cheap cheaply expensive tell told say said ask asked see find " +
   "start started happen happens happened really very too out up down off over under into without got gets getting im ive dont didn't don't didnt wasn't can't cant won't isn't was were been being has had live lives living"));
-/** Words that say what is wanted, not what it is about. They count half, so "minimum tax rate" is about minimum tax. */
-const WANTED = new Set(tokens("rate penalty report credit money back"));
+/** Words that say what is wanted, not what it is about. They count half and bring nothing up alone: "minimum tax rate" is
+ *  about minimum tax, and "marginal rate" is about nothing the desk holds. */
+const WANTED = new Set(tokens("rate penalty report credit money back threshold"));
+/** One shared word is a subject if several saved questions are about it ("adoption"). If not ("bill", "membership") it has
+ *  to be about half of what was typed. Otherwise it is a coincidence, and topics help more. */
+const SUBJECT = 3, ALONE = 0.5;
+const SUBJECTS = new Set(tokens("firsthome hbp amt cca eot tfsa fhsa rrsp cpp gst childcare perkm creditline homeoffice bitcoin glutenfree"));
+/** The saved questions are in English. French words that look like English ones find nonsense. */
+const FRENCH = /(?<!\p{L})(?:le|la|les|de|des|du|une?|je|mon|ma|mes|est|et|sur|pour|quel(?:le)?s?|puis|combien|où|comment|quand|impôts?|dois)(?!\p{L})/giu;
+const QUARTERLY = tokens("quarterly")[0];
 /** A word behind one question in four says too little to bring one up by itself ("deduct"). */
 const TELLING = Math.log(1 + 4);
 
@@ -164,23 +189,24 @@ const TELLING = Math.log(1 + 4);
  *  behind it counts half. Only questions about as close as the closest are kept, so weak ones are left out
  *  rather than used to fill the list. While typing, the last word may be half typed. */
 export function suggest(lib: Library, query: string, k = 5, typing = true): number[] {
-  const q = read(query), words = [...q.words].filter((w) => !CHAT.has(w)).map((w) => known(lib, w));
+  const q = read(query), words = [...q.words, ...(q.every.has(QUARTERLY) ? [QUARTERLY] : [])].filter((w) => !CHAT.has(w) && !/^\d{3,}$/.test(w)).map((w) => known(lib, w));
   const last = typing && /[\p{L}\p{N}]$/u.test(query) ? words.at(-1) ?? "" : "", strange = 3;   // a word no saved question knows
+  if ((query.match(FRENCH) ?? []).length > 1) return [];
   const best = match(lib, query);
   const scored = lib.asked.map((_, i) => {
     const own = lib.read[i].words, behind = lib.quoted[i];
-    let all = 0, got = 0, telling = false, form = false, hits = 0, passageOnly = 0;   // a form number is enough by itself
+    let all = 0, got = 0, telling = 0, form = false, inQuestion = false, subject = false;   // a form number is enough by itself
     for (const w of new Set(words)) {
       const as = [w, ...(NEAR.get(w) ?? [])], weight = Math.max(...as.map((x) => lib.rare.get(x) ?? 0)) * (WANTED.has(w) ? 0.5 : 1) || strange;
       const share = own.has(w) ? 1 : as.some((x) => own.has(x)) ? 0.9 : as.some((x) => behind.has(x)) ? 0.5
         : w === last && w.length > 1 && [...own].some((x) => x.startsWith(w)) ? 0.5 : 0;
       all += weight; got += share * weight;
-      if (share && weight >= (WANTED.has(w) ? 0.5 : 1) * TELLING) telling = true;
-      if (share) hits++;
-      if (share === 0.5 && !as.some((x) => own.has(x))) passageOnly++;
+      if (share && !WANTED.has(w) && weight >= TELLING) telling++;
+      const inIt = as.find((x) => own.has(x)) ?? (share && !as.some((x) => behind.has(x)) ? w : undefined);   // or half typed
+      if (inIt && !WANTED.has(w) && weight >= TELLING) { inQuestion = true; if (SUBJECTS.has(inIt) || (lib.count.get(inIt) ?? 0) >= SUBJECT) subject = true; }
       if (share && /^t\d/.test(w)) form = true;
     }
-    const score = telling && (hits > passageOnly || hits > 1 || form) && (form || got / all >= 0.3) ? got * (q.kind === lib.read[i].kind ? 1.25 : 1) : 0;
+    const score = telling && (inQuestion || form) && (form || got / all >= (telling > 1 || subject ? 0.3 : ALONE)) ? got * (q.kind === lib.read[i].kind ? 1.25 : 1) : 0;
     return { i, score: i === best ? Infinity : score };
   }).filter((x) => x.score > 0).sort((a, b) => b.score - a.score || a.i - b.i);
   const bar = 0.65 * (scored.find((x) => x.score < Infinity)?.score ?? 0);
