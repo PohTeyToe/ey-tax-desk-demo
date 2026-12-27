@@ -60,10 +60,11 @@
           <p class="live" id="live">{{all}} saved Claude replies. Nothing is live.</p>
         </div>
         <div class="asked" id="asked">
-          <div class="asked-q"><p class="asked-lab" id="askedLab">Claude was asked</p><h2 class="ask-text" id="askText"></h2></div>
+          <div class="asked-q"><p class="asked-lab" id="askedLab">Claude was asked</p><h2 class="ask-text" id="askText" tabindex="-1"></h2></div>
           <div class="ctl" id="yearCtl"><div class="ctl-pick" id="yearPick" role="group" aria-label="Tax year"><span class="ctl-lab">Tax year</span><div class="seg" id="years"><button type="button" data-y="2026">2026</button><button type="button" data-y="2027">2027</button><button type="button" data-y="2028">2028</button></div></div><p class="ctl-none" id="yearNone" hidden></p></div>
         </div>
         <div class="table" id="table">
+          <div class="choices" id="choices" role="group" aria-labelledby="choicesHead" hidden></div>
           <div class="sheetwrap">
             <figure class="sheet" id="sheet">
               <div class="sheet-top"><figcaption id="sheetCap"></figcaption><div class="stamp" id="stamp"></div></div>
@@ -113,7 +114,7 @@
 
     <section class="band alt" id="allSec">
       <h2>What is behind the question box</h2>
-      <p class="lede">The box finds a saved question by its words and shows that question exactly as Claude got it. No model reads what you type.</p>
+      <p class="lede">The box finds a saved question by its words and shows that question exactly as Claude got it. If the words are only close, you get cards to pick from. No model reads what you type.</p>
       <p id="moreText">Besides the 24 questions and the {{examples}} examples, {{more.asked}} more were run once, on {{more.date}}. Claude quoted the guide for {{more.quoted}} and declined {{more.declined}}. {{more.rejected}} quotes failed the check. Then every reply was read against the guide:</p>
       <ul class="found">
         <li><b>{{more.hidden}} quotes</b> are real but do not answer their question. They are in the data and not offered here.</li>

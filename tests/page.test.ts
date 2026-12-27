@@ -36,29 +36,58 @@ test("other words for a saved question show that question's own wording and say 
   page.close();
 });
 
-test("a question nobody asked Claude gets no answer, only close questions to pick", async () => {
+const noQuote = (page: Awaited<ReturnType<typeof openPage>>) => {
+  assert.ok(page.$("table").classList.contains("choosing") && !page.$("choices").hidden, "choices take the place of the paper, the note and the year");
+  assert.ok(page.$("yearPick").hidden && page.$("yearNone").hidden);
+};
+const cards = (page: Awaited<ReturnType<typeof openPage>>) => [...page.$("choices").querySelectorAll(".card")];
+
+test("a near miss leads with cards to pick from, not with a refusal, and one tap opens the answer", async () => {
   const page = await openPage();
-  page.type("Is mortgage interest deductible on a rental property?"); page.send();
-  assert.equal(page.text("askedLab"), "You asked");
-  assert.equal(page.text("stamp"), "Not answered yet");
-  assert.equal(page.doc.querySelectorAll("#clip img, #clip mark, #sticky *").length, 0, "no quote is shown");
-  assert.ok(page.$("yearPick").hidden && page.$("calendar").hidden);
-  assert.match(page.text("clip"), /^Claude has not answered this one\. ?Closest saved questions/);
-  page.click(page.$("clip").querySelector("button")!);
-  assert.ok(asked.includes(page.text("askText")) && page.text("stamp") !== "Not answered yet");
-  page.chip("Gym");
-  assert.equal(page.text("stamp"), "Declined");
+  for (const [q, right] of [["is my bursary taxable", "Is a scholarship taxed for a full-time student?"], ["T2200", "Which form does my employer sign so I can claim job expenses?"],
+    ["what happens if I miss an instalment", "What is the penalty for paying instalments late?"], ["instalments", "What is the penalty for paying instalments late?"]]) {
+    page.type(q); page.send();
+    noQuote(page);
+    assert.equal(page.text("askedLab") + page.text("askText"), `You asked${q}`);
+    assert.match(page.text("choicesHead"), /^(Which of these did you mean|Did you mean this)\?$/);
+    assert.doesNotMatch(page.text("choices"), /not answered/i, q);
+    assert.match(page.text("choices"), /Claude was asked (these|this), not your exact words\. Nothing here is live\.$/);
+    const card = cards(page).find((c) => c.querySelector("b")!.textContent === right);
+    assert.ok(card && cards(page).length <= 4, `${q}: ${cards(page).map((c) => c.textContent)}`);
+    page.click(card!);
+    assert.equal(page.text("askText"), right);
+    assert.equal(page.text("stamp"), "Quote checked");
+    assert.ok(page.$("choices").hidden && !page.$("table").classList.contains("choosing"));
+    assert.equal(page.doc.activeElement!.id, "askText", "focus lands on the opened question");
+  }
   page.close();
 });
 
-test("a bare topic gets a list to pick from, not a refusal", async () => {
-  const page = await openPage();
-  for (const [q, about] of [["medical expenses", /medical/i], ["tuition", /tuition/i], ["moving expenses", /mov/i]] as const) {
-    page.type(q); page.send();
-    assert.equal(page.text("stamp"), "Pick one", q);
-    const offered = [...page.$("clip").querySelectorAll("button")].map((b) => b.textContent!);
-    assert.ok(offered.length > 1 && about.test(offered[0]) && offered.every((x) => asked.includes(x)), `${q}: ${offered}`);
+test("weak matches are left out rather than used to fill the desk", async () => {
+  const page = await openPage(), shown = (q: string) => { page.type(q); page.send(); return cards(page).map((c) => c.querySelector("b")!.textContent); };
+  assert.deepEqual(shown("alternative minimum tax rate"), ["Can using the capital gains exemption trigger alternative minimum tax?"]);
+  const car = shown("can I write off my car");
+  assert.ok(car.length > 1 && car.every((q) => /\bcar\b/.test(q!)), String(car));
+  for (const r of review.filter((x: any) => x.hide)) assert.ok(!shown(`${r.q} zeppelin`).includes(r.q), "a reply kept off the desk is not offered as a card");
+  page.close();
+});
+
+test("when nothing is close the desk says so, says what it covers, and each topic opens four questions", async () => {
+  const page = await openPage(), nothing = () => { page.type("do I pay tax on gifts"); page.send(); };
+  nothing(); noQuote(page);
+  assert.match(page.text("choices"), /^Not answered yet ?Claude has not been asked that\. Here is what this desk covers:/);
+  const topics = [...page.$("choices").querySelectorAll("[data-t]")].map((b) => b.textContent!);
+  assert.ok(topics.length >= 6);
+  for (const t of topics) {
+    nothing();
+    page.click([...page.$("choices").querySelectorAll("[data-t]")].find((b) => b.textContent === t)!);
+    assert.equal(page.text("askedLab") + page.text("askText"), `Topic${t}`);
+    assert.equal(cards(page).length, 4, t);
+    for (const c of cards(page)) { assert.ok(asked.includes(c.querySelector("b")!.textContent!), t); assert.match(c.textContent!, /Quote from p\. \d+$/, `${t}: every topic card has an answer`); }
   }
+  page.click(cards(page)[0]);
+  assert.equal(page.text("stamp"), "Quote checked");
+  assert.deepEqual(page.errors, []);
   page.close();
 });
 
@@ -83,8 +112,9 @@ test("odd input is safe: markup, emoji, other scripts, control characters, very 
   const page = await openPage();
   for (const q of ["<img src=x onerror=alert(1)>", "\"><script>alert(1)</script>", "🎉🎉", "税金はいくら", "Où déclarer ça?", "\u202e\u0000abc", "$$$ ((( [[[ \\", "__proto__", "constructor", "instalments and moving ".repeat(5000)]) {
     page.type(q); page.send();
-    assert.equal(page.text("stamp"), "Not answered yet", q.slice(0, 40));
-    assert.equal(page.doc.querySelectorAll("#desk script, #desk img").length, 0);
+    assert.equal(page.text("askedLab"), "You asked", q.slice(0, 40));
+    noQuote(page);
+    assert.equal(page.doc.querySelectorAll("#desk script, #desk .asked img, #choices img").length, 0);
   }
   const before = page.text("asked");
   for (const q of ["", "   "]) { page.type(q); page.send(); assert.equal(page.text("asked"), before, "nothing typed changes nothing"); }

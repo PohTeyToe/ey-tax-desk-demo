@@ -8,7 +8,7 @@ import * as playwright from "playwright";
 
 const url = process.argv[2] ?? "http://localhost:4173";
 const engines = process.argv[3]?.split(",") ?? ["chromium", "firefox", "webkit"];
-const TYPED = Object.values(JSON.parse(readFileSync(new URL("phrasings.json", import.meta.url), "utf8"))).flat().map((x) => x.q);
+const TYPED = ["phrasings.json", "visitor.json"].flatMap((f) => Object.values(JSON.parse(readFileSync(new URL(f, import.meta.url), "utf8"))).flat().map((x) => x.q));
 const WIDTHS = [[1440, 900], [390, 844]];
 
 async function visit(engine, browser, [width, height]) {
@@ -77,14 +77,16 @@ async function visit(engine, browser, [width, height]) {
   const looks = await page.locator("#tabs button").evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor));
   assert.ok(looks.at(-1) !== looks[0] && looks.slice(0, -1).every((c) => c === looks[0]), `${where}: the chosen budget tab is not highlighted`);
 
-  // Opening any saved question, or typing or sending any of the 150 phrasings, leaves the next section and the box where they were.
+  // Opening any saved question, or typing or sending any of the test phrasings, or opening a topic, leaves the next section and the box where they were.
   const moved = await page.evaluate((typed) => {
     const $ = (id) => document.getElementById(id), y = (id) => $(id).getBoundingClientRect().top + scrollY, input = $("askInput");
     const at = [y("checkSec"), y("ask")], bad = [], check = (what) => { if (Math.abs(y("checkSec") - at[0]) >= 1 || Math.abs(y("ask") - at[1]) >= 1 || document.documentElement.scrollWidth > innerWidth) bad.push(what); };
     // A click on the full list also scrolls and focuses, so go through the box, as a visitor does.
-    for (const q of [...document.querySelectorAll("#all button")].map((b) => b.textContent).concat(typed, "", "tax", "budget 2026", "medical expenses", "caregiver", "capital gains exemption", "🎉", "instalments and moving ".repeat(250), "W".repeat(300))) {
+    for (const q of [...document.querySelectorAll("#all button")].map((b) => b.textContent).concat(typed, "", "zeppelin", "tax", "budget 2026", "medical expenses", "caregiver", "capital gains exemption", "🎉", "instalments and moving ".repeat(250), "W".repeat(300))) {
       input.value = q; input.dispatchEvent(new Event("input", { bubbles: true })); check(`typing "${q.slice(0, 80)}"`);
       $("ask").requestSubmit(); check(`sending "${q.slice(0, 80)}"`);
+      const topics = $("choices").hidden ? 0 : $("choices").querySelectorAll("[data-t]").length;
+      if (q === "zeppelin") for (let t = 0; t < topics; t++) { $("ask").requestSubmit(); $("choices").querySelectorAll("[data-t]")[t].click(); check(`topic ${t}`); input.value = q; }
       for (const b of $("years").querySelectorAll("button")) if (!$("yearPick").hidden) { b.click(); check(`${b.textContent} for "${q}"`); }
     }
     return bad;
@@ -118,14 +120,28 @@ async function visit(engine, browser, [width, height]) {
   await page.getByRole("option").first().click();
   assert.equal(await text("#askText"), "Can I deduct my home internet if I work from home?", `${where}: picked with the pointer`);
 
-  // Sent as typed: a match says it is the closest saved question. No match shows no quote.
-  for (const [q, label, stamp] of [["am i a first time home buyer", "Closest saved question. Claude was asked", "quote checked"], ["rrsp limit", "Closest saved question. Claude was asked", "declined"],
-    ["Is mortgage interest deductible on a rental property?", "You asked", "not answered yet"], ["zzzz 🎉", "You asked", "not answered yet"], ["<b>instalments</b> for my zeppelin", "You asked", "not answered yet"]]) {
+  // Sent as typed: a match says it is the closest saved question.
+  for (const [q, stamp] of [["am i a first time home buyer", "quote checked"], ["rrsp limit", "declined"]]) {
     await input.fill(q);
     await page.keyboard.press("Enter");
-    assert.deepEqual([await text("#askedLab"), (await text("#stamp")).toLowerCase()], [label, stamp], `${where}: ${q}`);
-    if (label === "You asked") assert.equal(await page.locator("#clip img, #clip mark").count(), 0, `${where}: ${q} shows a quote`);
+    assert.deepEqual([await text("#askedLab"), (await text("#stamp")).toLowerCase()], ["Closest saved question. Claude was asked", stamp], `${where}: ${q}`);
   }
+  // A near miss lays out cards, a question with nothing close gets topics, and neither shows a quote. All of it is on screen and easy to tap.
+  const heading = page.locator("#choicesHead");
+  for (const [q, head, buttons] of [["what happens if I miss an instalment", "Which of these did you mean?", ".card"], ["do I pay tax on gifts", "Claude has not been asked that. Here is what this desk covers:", ".topics button"],
+    ["zzzz 🎉", "Claude has not been asked that. Here is what this desk covers:", ".topics button"], ["<b>x</b><img src=x>", "Claude has not been asked that. Here is what this desk covers:", ".topics button"]]) {
+    await input.fill(q);
+    await page.keyboard.press("Enter");
+    assert.equal(await heading.innerText(), head, `${where}: ${q}`);
+    assert.equal(await page.locator("#clip:visible, #sticky:visible, #answer:visible, #calendar:visible, #choices img").count(), 0, `${where}: ${q} shows a quote`);
+    const boxes = await page.locator(`#choices ${buttons}`).evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => [r.left, r.right, r.height]));
+    assert.ok(boxes.length >= 3 && boxes.every(([l, r, h]) => l >= 0 && r <= width && h >= 44), `${where}: ${q}: ${boxes}`);
+    if (process.env.SHOTS && !q.startsWith("<") && !q.startsWith("z")) await page.screenshot({ path: `${process.env.SHOTS}/${engine}-${width}-${buttons.slice(1, 5)}.png` });
+  }
+  await page.locator(".topics button").first().click();
+  await page.locator(".card").first().press("Enter");
+  assert.equal((await text("#stamp")).toLowerCase(), "quote checked", `${where}: a topic, then a card, by key`);
+  assert.equal(await page.evaluate(() => document.activeElement.id), "askText", `${where}: focus after a card`);
   if (process.env.SHOTS) for (const id of ["desk", "checkSec", "allSec"]) await page.locator(`#${id}`).screenshot({ path: `${process.env.SHOTS}/${engine}-${width}-${id}.png` });
   const long = "instalments and moving ".repeat(250);
   await input.fill(long);
@@ -137,6 +153,7 @@ async function visit(engine, browser, [width, height]) {
   for (const w of [1440 + 390 - width, width]) {
     await page.setViewportSize({ width: w, height });
     await page.waitForTimeout(200);
+    for (let i = 0; i < 14 && !await order(); i++) await page.waitForTimeout(200);   // WebKit can take a moment to lay out again
     assert.ok(await order(), `${where}: order after resizing to ${w}`);
   }
 

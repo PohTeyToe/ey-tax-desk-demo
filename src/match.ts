@@ -157,8 +157,8 @@ const CHAT = new Set(tokens("i've i'd she he her his hers own owns owned run run
   "start started happen happens happened really very too out up down off over under into without got gets getting im ive dont didn't don't didnt wasn't can't cant won't isn't was were been being has had live lives living"));
 /** Words that say what is wanted, not what it is about. They count half, so "minimum tax rate" is about minimum tax. */
 const WANTED = new Set(tokens("rate penalty report credit money back"));
-/** A word that sits in one question out of ten says too little to bring a question up by itself ("deduct", "credit"). */
-const TELLING = Math.log(1 + 10);
+/** A word behind one question in four says too little to bring one up by itself ("deduct"). */
+const TELLING = Math.log(1 + 4);
 
 /** Saved questions to pick from, closest first. A word of the question counts in full, a word of the guide's passage
  *  behind it counts half. Only questions about as close as the closest are kept, so weak ones are left out
@@ -169,16 +169,18 @@ export function suggest(lib: Library, query: string, k = 5, typing = true): numb
   const best = match(lib, query);
   const scored = lib.asked.map((_, i) => {
     const own = lib.read[i].words, behind = lib.quoted[i];
-    let all = 0, got = 0, telling = false, form = false;   // a form number is enough by itself
+    let all = 0, got = 0, telling = false, form = false, hits = 0, passageOnly = 0;   // a form number is enough by itself
     for (const w of new Set(words)) {
       const as = [w, ...(NEAR.get(w) ?? [])], weight = Math.max(...as.map((x) => lib.rare.get(x) ?? 0)) * (WANTED.has(w) ? 0.5 : 1) || strange;
       const share = own.has(w) ? 1 : as.some((x) => own.has(x)) ? 0.9 : as.some((x) => behind.has(x)) ? 0.5
         : w === last && w.length > 1 && [...own].some((x) => x.startsWith(w)) ? 0.5 : 0;
       all += weight; got += share * weight;
       if (share && weight >= (WANTED.has(w) ? 0.5 : 1) * TELLING) telling = true;
-      if (own.has(w) && /^t\d/.test(w)) form = true;
+      if (share) hits++;
+      if (share === 0.5 && !as.some((x) => own.has(x))) passageOnly++;
+      if (share && /^t\d/.test(w)) form = true;
     }
-    const score = telling && (form || got / all >= 0.3) ? got * (q.kind === lib.read[i].kind ? 1.25 : 1) : 0;
+    const score = telling && (hits > passageOnly || hits > 1 || form) && (form || got / all >= 0.3) ? got * (q.kind === lib.read[i].kind ? 1.25 : 1) : 0;
     return { i, score: i === best ? Infinity : score };
   }).filter((x) => x.score > 0).sort((a, b) => b.score - a.score || a.i - b.i);
   const bar = 0.65 * (scored.find((x) => x.score < Infinity)?.score ?? 0);

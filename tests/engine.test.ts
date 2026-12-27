@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { bestSentence, budgetCheck, budgetFor, buildIndex, decide, firstPublished, isPointer, judge, proposalFor, readSaved, ruleFor, score, search, strictest, tokens, wordSearch } from "../src/engine.ts";
 import { extra, fillNumbers } from "../pipeline/numbers.ts";
 import { fresh, typed, typedCounts } from "./typed.ts";
-import { asked, library, matchCounts, phrasings } from "./phrasings.ts";
+import { asked, library, matchCounts, phrasings, visitor, visitorCounts } from "./phrasings.ts";
 import { buildLibrary, match, suggest } from "../src/match.ts";
 
 const read = (f: string) => JSON.parse(readFileSync(new URL(`../public/data/${f}`, import.meta.url), "utf8"));
@@ -283,4 +283,14 @@ test("a word that matters is never skipped: numbers, years, places and long text
   for (const q of ["How much child care can I deduct for a 5-year-old?", "When is my personal tax return due in 2031?", "How much is the lifetime capital gains exemption in Alberta?", "tfsa", "",
     `${"How much is the adoption credit? ".repeat(80)}And my zeppelin?`]) assert.equal(match(library, q), null, q.slice(0, 60));
   assert.equal(asked[match(library, "do i pay tax on bitcon?")!], "Do I pay tax on bitcoin?", "one slip of the finger is forgiven");
+});
+
+test("80 visitor phrasings: the published counts for the rule as it stands, and never a wrong answer opened", () => {
+  const { first, second } = visitor;
+  for (const [name, set] of [["Set A", first], ["Set B", second]] as const) {
+    const { n } = visitorCounts(set);
+    assert.equal(n.openedWrong + n.uncoveredOpened, 0);
+    const row = `| ${name}, rule as it stands | ${n.opened + n.oneTap} | ${n.wrongOnly} | ${n.nothing} | ${n.uncoveredNothing} | ${n.uncoveredCards} |`;
+    assert.ok(readme.includes(row), row);
+  }
 });

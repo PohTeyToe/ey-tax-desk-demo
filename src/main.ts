@@ -1,9 +1,10 @@
 import "./style.css";
 import {
-  budgetFor, buildIndex, isFeature, longDate, proposalFor, readSaved, ruleFor, score, strictest, wordSearch,
+  budgetFor, buildIndex, isFeature, longDate, proposalFor, readSaved, ruleFor, score, strictest, wordsBehind, wordSearch,
   type Check, type Corpus, type Desk, type Index, type Item, type More, type Outcome, type Passage, type Pin, type Reply, type Review, type Saved, type SavedAnswer,
 } from "./engine.ts";
-import { buildLibrary, isTopic, match, suggest } from "./match.ts";
+import { TOPICS } from "./topics.ts";
+import { buildLibrary, closest, match, suggest } from "./match.ts";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
@@ -60,9 +61,10 @@ const entry = (a: SavedAnswer, example?: Desk["questions"][0]): Entry =>
   ({ q: a.q, shown: a.shown, reply: readSaved(ix, a), review: review.find((r) => r.q === a.q), example });
 const first = saved.runs[0];
 const entries: Entry[] = [...first.examples.map((a, i) => entry(a, desk.questions[i])), ...first.check.map((a) => entry(a)), ...more.answers.map((a) => entry(a))];
-const lib = buildLibrary(entries.map((e) => e.q));
+const lib = buildLibrary(entries.map((e) => e.q), entries.map((e) => wordsBehind(ix, e.reply, e.review)));
 const YEARS = [...$("years").querySelectorAll("button")].map((b) => Number(b.dataset.y));
-let at = 0, year = 2028, asked: string | null = null;   // asked: typed words that match no saved question
+let at = 0, year = 2028, asked: string | null = null;   // asked: typed words that match no saved question, or a topic
+let topic = false;
 
 /** The budget change next to a quote. By code for the examples, as when they were first published; for the rest, from the review. */
 function noteFor({ q, reply, review: r, example }: Entry): { item: Item; pin: Pin } | null {
@@ -81,6 +83,21 @@ function blank(html: string) {
   $("sheetCap").textContent = "";
 }
 
+const leadsTo = ({ reply, review: r }: Entry) => (r?.missed ? `Passage on p. ${r.missed.page}` : reply.kind === "cite" ? `Quote from p. ${reply.p.page}` : "Claude declined this one");
+
+/** No saved question matches. Close ones are laid out as cards, with a quiet word that these are not the visitor's own
+ *  words. Only when none is close does the desk say no, and then it says what it can answer. */
+function renderChoices(typed: string) {
+  const near = topic ? TOPICS[typed].map((q) => entries.findIndex((e) => e.q === q)) : closest(lib, typed, (i) => !!entries[i].review?.hide), box = $("choices");
+  box.innerHTML = near.length
+    ? `<h3 id="choicesHead">${topic ? "Pick a question:" : near.length > 1 ? "Which of these did you mean?" : "Did you mean this?"}</h3>
+      <div class="cards">${near.map((i) => `<button type="button" class="card" data-i="${i}"><b>${esc(entries[i].q)}</b><span>${leadsTo(entries[i])}</span></button>`).join("")}</div>
+      <p class="quiet">${topic ? "Claude answered these earlier." : `Claude was asked ${near.length > 1 ? "these" : "this"}, not your exact words.`} Nothing here is live.</p>`
+    : `<p class="stamp quiet">Not answered yet</p><h3 id="choicesHead">Claude has not been asked that. Here is what this desk covers:</h3>
+      <div class="topics">${Object.keys(TOPICS).map((t) => `<button type="button" data-t="${t}">${t}</button>`).join("")}</div>
+      <p class="quiet">The answers were saved earlier. Nothing here is live, so the desk will not guess.</p>`;
+}
+
 function renderDesk(animate = !reduced) {
   const e = entries[at], { reply, review: r } = e, stamp = $("stamp"), sticky = $("sticky"), answer = $("answer");
   for (const b of $("qchips").querySelectorAll("button")) b.setAttribute("aria-pressed", String(asked === null && Number(b.dataset.q) === at));
@@ -96,13 +113,10 @@ function renderDesk(animate = !reduced) {
   $("calendar").hidden = !quoted;
   $("calendar").classList.toggle("wordy", !note);
 
-  if (asked !== null) {
-    const topic = isTopic(lib, asked), near = suggest(lib, asked, topic ? 5 : 3);
-    look("quiet", topic ? "Pick one" : "Not answered yet");
-    blank(`<div>${para("blank-lead", topic ? "That is a topic. Pick a question Claude was asked." : "Claude has not answered this one.")}${near.length ? `${topic ? "" : "<p>Closest saved questions:</p>"}<ul class="near">${near.map((i) => `<li><button type="button" data-i="${i}">${esc(entries[i].q)}</button></li>`).join("")}</ul>` : "<p>No saved question uses these words.</p>"}</div>`);
-    answer.innerHTML = para("ans-year", topic ? "No question yet" : "No answer") + para("ans small", "Nothing here is live. The desk only holds answers Claude gave earlier, and it will not guess.");
-    return;
-  }
+  const choosing = asked !== null;
+  $("choices").hidden = !choosing;
+  $("table").classList.toggle("choosing", choosing);
+  if (choosing) { renderChoices(asked!); return; }
   if (reply.kind === "cite" && r?.hide) {
     look("quiet", "Not offered");
     blank("<p>Claude quoted a real line here,<br>but it does not answer the question.</p>");
@@ -159,7 +173,7 @@ function renderDesk(animate = !reduced) {
 /** What a screen reader hears after a question is chosen: the question, then the outcome with its words. */
 function say() {
   const e = entries[at], r = e.review;
-  $("status").textContent = asked !== null ? `${$("clip").querySelector(".blank-lead")!.textContent} ${$("clip").querySelectorAll("button").length} close questions are listed below the box.`
+  $("status").textContent = asked !== null ? `${$("choicesHead").textContent} ${$("choices").querySelectorAll("button").length} to pick from, on the desk.`
     : `${$("askedLab").textContent}: ${e.q} ${$("stamp").textContent}. ${e.reply.kind === "cite" && !r?.hide ? `Page ${e.reply.p.page}: ${e.reply.quote}` : ""} ${$("sticky").textContent} ${$("answer").textContent}`.replace(/\s+/g, " ");
 }
 function choose(i: number, typed: string | null = null) {
@@ -194,9 +208,11 @@ $("years").addEventListener("click", (e) => {
 $("qchips").addEventListener("click", (e) => {
   const b = (e.target as HTMLElement).closest("button"); if (b) choose(Number(b.dataset.q));
 });
-$("clip").addEventListener("click", (e) => {
+$("choices").addEventListener("click", (e) => {
   const b = (e.target as HTMLElement).closest("button"); if (!b) return;
-  input.value = entries[Number(b.dataset.i)].q; choose(Number(b.dataset.i)); input.focus({ preventScroll: true });
+  if (b.dataset.t) { input.value = ""; lay(b.dataset.t, true); }
+  else { input.value = entries[Number(b.dataset.i)].q; choose(Number(b.dataset.i)); }
+  $("askText").focus({ preventScroll: true });   // the button is gone, and focus in the box would raise a phone's keyboard
 });
 
 // ---------- the question box ----------
@@ -248,12 +264,20 @@ $("ask").addEventListener("submit", (e) => {
   if (active >= 0) { pick(listed[active]); return; }
   const typed = input.value.trim();
   if (!typed) { input.focus(); return; }
-  const i = match(lib, typed);
-  close();
-  if (i !== null) choose(i, typed);
-  else { asked = typed; $("askedLab").textContent = "You asked"; renderDesk(); say(); }
-  settle();
+  close(); ask(typed); settle();
 });
+/** A match opens its saved question. Anything less lays out choices. */
+function ask(typed: string) {
+  const i = match(lib, typed);
+  if (i !== null) { choose(i, typed); return; }
+  lay(typed);
+}
+/** Put choices on the desk in place of an answer. */
+function lay(words: string, isTopic = false) {
+  asked = words; topic = isTopic;
+  $("askedLab").textContent = isTopic ? "Topic" : "You asked";
+  renderDesk(); say();
+}
 
 // ---------- the comparison ----------
 const word = score(check, check.questions.map(({ q }) => wordSearch(ix, q)));
@@ -305,7 +329,7 @@ $("all").addEventListener("click", (e) => {
   input.value = entries[Number(b.dataset.i)].q;
   choose(Number(b.dataset.i));
   $("desk").scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
-  input.focus({ preventScroll: true }); settle();
+  $("askText").focus({ preventScroll: true });
 });
 
 // ---------- section: tabs ----------
@@ -352,8 +376,9 @@ function layout(animate = false) {
   hold($("pair"), desk.items.map((it) => () => renderPair(false, it.id))); renderPair();
 }
 layout(!reduced);
-let lastW = $("sheet").clientWidth;
+// The table, not the paper on it: the paper is away while there are cards to pick from.
+let lastW = $("table").clientWidth;
 new ResizeObserver(() => {
-  const w = $("sheet").clientWidth;
-  if (w !== lastW) { lastW = w; layout(); }
-}).observe($("sheet"));
+  const w = $("table").clientWidth;
+  if (w !== lastW) { lastW = w; requestAnimationFrame(() => layout()); }   // on the next frame: it changes the size being watched
+}).observe($("table"));

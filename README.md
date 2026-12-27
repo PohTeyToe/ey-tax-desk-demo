@@ -31,7 +31,7 @@ What this does not show: one person wrote the questions, the expected clauses an
 
 ## The question box
 
-The box searches 145 saved questions: the 24 check questions (run 1), the 6 examples (run 1) and 115 more. Typing lists the closest ones, word for word. If the typed words match one closely enough, Enter opens it under its exact wording, so nobody thinks Claude read theirs. Otherwise the desk says Claude has not answered it and offers the closest three. A bare topic such as "tuition" gets a list to pick from.
+The box searches 145 saved questions: the 24 check questions (run 1), the 6 examples (run 1) and 115 more. Typing lists the closest ones, word for word. If the typed words match one closely enough, Enter opens it under its exact wording, so nobody thinks Claude read theirs. If they are only close, the desk asks "Which of these did you mean?" and lays out up to four saved questions as cards. If nothing is close, it says Claude has not been asked that and shows the topics it covers.
 
 **The 115 extra questions are a separate set. They never count toward the result above.** They are written as a client or a tax professional might ask them, some in the knowledge that these pages have no answer, and were committed before they were run ([`pipeline/more.json`](pipeline/more.json)). They ran once, on December 26, 2026, in 115 calls, with the same model, effort, prompt and search. Every reply is in `public/data/more.json` as it came. Each one was then read against the guide's text:
 
@@ -59,6 +59,17 @@ The box searches 145 saved questions: the 24 check questions (run 1), the 6 exam
 | Rule as it stands, all three sets | 150 | 57 | 20 | 73 | 0 |
 
 "Can I claim travel to work in another city?" opened the one about seeing a doctor in another city, and "What is the Productivity Mega Deduction limit?" opened "What is the Productivity Mega Deduction?". Both causes are fixed. Trying the page by hand then led to a slightly stricter match. The last row was measured after all of that, so it is not a fresh test. On fresh phrasings 2 of the 33 questions opened were the wrong one. The exact wording on the desk is there for those cases.
+
+**Does a visitor get to the answer?** Opening an answer needs a close match. The cards may be looser: they also look at the guide's passage behind each reply and at a list of everyday words ("wifi" for internet). `tests/visitor.json` has two sets of 40 phrasings as people really type. Each set was committed before it was run, and run once. In each, a saved reply covers 30 and none covers 10. "Reached" means the right question opened on Enter or was on a card, one tap away.
+
+| Visitor phrasings | Reached, of 30 | Only wrong cards | Nothing | Not covered: told so, of 10 | Not covered: got cards |
+| --- | --- | --- | --- | --- | --- |
+| Set A, first try | 10 | 5 | 15 | 7 | 3 |
+| Set B, first try | 20 | 6 | 4 | 6 | 4 |
+| Set A, rule as it stands | 25 | 5 | 0 | 5 | 5 |
+| Set B, rule as it stands | 20 | 6 | 4 | 7 | 3 |
+
+The everyday words were added because set A did badly, so set B's first try is the fair number: 2 in 3. Two things changed after it: a word as common as "instalments" now brings up its questions, and one stray word in a passage no longer does. The last two rows are not fresh tests. No phrasing in either set opened a wrong answer.
 
 ## How the Claude runs were made
 
@@ -137,5 +148,5 @@ node pipeline/claude-run.ts more               # the extra questions, only those
 
 - `pipeline/numbers.ts`: fills the scores and the example buttons into `index.html` when it is built, from the saved results.
 - `src/engine.ts`: word search, quote check, budget check, scoring.
-- `src/match.ts`: which saved question the typed words mean.
+- `src/match.ts`: which saved question the typed words mean. `src/topics.ts`: what the desk offers when nothing is close.
 - `src/main.ts`: the page.
